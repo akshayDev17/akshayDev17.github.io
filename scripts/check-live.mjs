@@ -9,18 +9,20 @@
 // committed and must work on its own. Checked:
 // - / is composed by site-shell: the x-site-shell header and the site row (Home
 //   marked as the current page, no trail under it, no lock drawn), with no Apps
-//   section or site-apps slot and the sections numbered in order. With --bare,
-//   / is checked like the others instead.
+//   section or site-apps slot and the section row linking to each section in
+//   order. With --bare, / is checked like the others instead.
 // - /?utm_source=x and /index.html (and, with --bare, / too) are loaded in
 //   headless Chrome (puppeteer-core, the system Chrome or CHROME_PATH) and
 //   checked by what they do on their own: a stored classic-dark choice gives
 //   <html data-theme="classic-dark"> from the first frame and the Classic Dark
 //   surface as the page background; the site-themes stylesheet and picker
 //   module they load are the real ones; the theme picker is defined and shows
-//   its combobox; there is no rail and nothing sticky or fixed outside the
-//   Experience cards, at desktop and phone widths; there is no Apps section;
-//   and the sections are numbered 01, 02, … in order, with the contents line
-//   linking to each of them, in the same order, by its id.
+//   its combobox; there is no left rail, and the only things sticky or fixed
+//   are the section row (sticky) and the days-to-delivery note box (fixed,
+//   hidden until opened), with no horizontal overflow, at desktop, tablet and
+//   phone widths; there is no Apps section; and the section row (Experience,
+//   Research, Projects) links to each section of the page, in page order, by
+//   its id.
 // With --bare every request to another origin is refused.
 // --retries N waits and retries the whole check N times (60 s apart), for the
 // CDN cache to catch up after a deployment.
@@ -46,31 +48,33 @@ function slot(html, name) {
   return m ? m[1] : null;
 }
 
+const SECTION_ROW = ['#experience', '#research', '#projects'];
+
 /**
- * Problems with the sections: numbered 01, 02, … in order, no Apps section,
- * and the contents line linking to each section by its id, in the same order.
- * sections: [{ id, num }] in page order; contents: the contents line's hrefs.
+ * Problems with the sections: no Apps section, and the section row linking to
+ * each section by its id, in page order.
+ * sections: the ids of the page's top-level sections, in page order; row: the
+ * section row's hrefs.
  */
-function sectionProblems(sections, contents) {
+function sectionProblems(sections, row) {
   const problems = [];
   if (sections.length === 0) problems.push('no sections found');
-  if (sections.some((s) => s.id === 'apps')) problems.push('the Apps section is back');
-  const nums = sections.map((s) => s.num);
-  const expected = sections.map((_, i) => String(i + 1).padStart(2, '0'));
-  if (JSON.stringify(nums) !== JSON.stringify(expected))
-    problems.push(`sections are numbered ${JSON.stringify(nums)}, not ${JSON.stringify(expected)}`);
-  const targets = sections.map((s) => `#${s.id}`);
-  if (JSON.stringify(contents) !== JSON.stringify(targets))
-    problems.push(`the contents line links to ${JSON.stringify(contents)}, not the sections ${JSON.stringify(targets)}`);
+  if (sections.includes('apps')) problems.push('the Apps section is back');
+  const targets = sections.filter((id) => id !== 'top').map((id) => `#${id}`);
+  if (JSON.stringify(targets) !== JSON.stringify(SECTION_ROW))
+    problems.push(`the page's sections are ${JSON.stringify(targets)}, not ${JSON.stringify(SECTION_ROW)}`);
+  if (JSON.stringify(row) !== JSON.stringify(targets))
+    problems.push(`the section row links to ${JSON.stringify(row)}, not the sections ${JSON.stringify(targets)}`);
   return problems;
 }
 
-/** The sections and contents-line links in served HTML, for sectionProblems. */
+/** The sections and section-row links in served HTML, for sectionProblems. */
 function sectionsInHtml(html) {
-  const sections = [...html.matchAll(/<section id="([^"]+)">\s*<div class="shead"><span class="num">([^<]*)<\/span>/g)].map(([, id, num]) => ({ id, num }));
-  const nav = /<nav class="contents"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
-  const contents = [...nav.matchAll(/<a href="([^"]+)"/g)].map(([, href]) => href);
-  return { sections, contents };
+  const main = /<main\b[^>]*>([\s\S]*)<\/main>/.exec(html)?.[1] ?? '';
+  const sections = [...main.matchAll(/<section\b[^>]*\sid="([^"]+)"/g)].map(([, id]) => id);
+  const nav = /<nav class="secnav"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
+  const row = [...nav.matchAll(/<a href="(#[^"]+)"/g)].map(([, href]) => href);
+  return { sections, row };
 }
 
 /** The site-themes stylesheet and picker module the page uses, fetched and checked. */
@@ -89,7 +93,7 @@ async function checkThemeAssets(sheetPath, pickerPath, at) {
   }
 }
 
-/** What a loaded page shows: theme, picker, rail and pinned elements, the sections and contents line. */
+/** What a loaded page shows: theme, picker, rail and pinned elements, the sections and the section row. */
 function observePage() {
   const root = document.documentElement;
   const sheet = document.querySelector('link[rel="stylesheet"][href*="/assets/site-themes/"]');
@@ -110,8 +114,9 @@ function observePage() {
       return select ? { value: select.value, options: [...select.options].map((o) => o.value) } : null;
     });
   const pinned = [...document.querySelectorAll('body *')]
-    .filter((el) => ['sticky', 'fixed'].includes(getComputedStyle(el).position) && !el.closest('#experience'))
+    .filter((el) => ['sticky', 'fixed'].includes(getComputedStyle(el).position))
     .map((el) => el.tagName.toLowerCase() + (el.getAttribute('class') ? `.${el.getAttribute('class')}` : ''));
+  const secnav = document.querySelector('nav.secnav');
   return {
     firstFrameTheme: window.__firstFrameTheme ?? null,
     theme: root.dataset.theme ?? null,
@@ -122,12 +127,11 @@ function observePage() {
     pickers,
     rail: Boolean(document.querySelector('.rail')),
     pinned,
+    secnavPosition: secnav ? getComputedStyle(secnav).position : null,
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     appsShown: Boolean(document.querySelector('#apps, site-slot[name="site-apps"]')),
-    sections: [...document.querySelectorAll('main section[id]')].map((s) => ({
-      id: s.id,
-      num: s.querySelector(':scope > .shead .num')?.textContent.trim() ?? null,
-    })),
-    contents: [...document.querySelectorAll('nav.contents a')].map((a) => a.getAttribute('href')),
+    sections: [...document.querySelectorAll('main section[id]')].map((s) => s.id),
+    row: [...document.querySelectorAll('nav.secnav ul a')].map((a) => a.getAttribute('href')),
   };
 }
 
@@ -178,13 +182,17 @@ async function checkInBrowser(browser, path, problems) {
     if (!seen.pickers.some((p) => p && p.options.includes('classic-dark') && p.value === 'classic-dark'))
       at(`no visible theme picker shows its combobox set to classic-dark: ${JSON.stringify(seen.pickers)}`);
     if (seen.appsShown) at('the Apps section or its site-apps slot is back');
-    for (const p of sectionProblems(seen.sections, seen.contents)) at(p);
+    for (const p of sectionProblems(seen.sections, seen.row)) at(p);
+    if (seen.secnavPosition !== 'sticky') at(`the section row is ${seen.secnavPosition}, not sticky`);
 
-    for (const [width, height] of [[1280, 900], [390, 844]]) {
+    for (const [width, height] of [[1280, 900], [768, 1024], [390, 844]]) {
       await page.setViewport({ width, height });
-      const { rail, pinned } = await page.evaluate(observePage);
+      const { rail, pinned, overflow } = await page.evaluate(observePage);
       if (rail) at(`the left rail is back at ${width}px`);
-      if (pinned.length) at(`sticky or fixed at ${width}px: ${pinned.join(', ')}`);
+      // the section row is sticky; the note box is fixed and stays hidden until opened
+      const stray = pinned.filter((p) => !/^nav\.secnav$|^div\.tip$/.test(p));
+      if (stray.length) at(`sticky or fixed at ${width}px: ${stray.join(', ')}`);
+      if (overflow > 0) at(`the page scrolls sideways by ${overflow}px at ${width}px`);
     }
   } finally {
     await page.close();
@@ -217,8 +225,8 @@ async function checkComposed(problems) {
   }
   if (/<svg\b/.test(path)) at('the site row draws a lock (an <svg>)');
   if (slot(page.body, 'site-apps') !== null || /<section id="apps"/.test(page.body)) at('the Apps section or its site-apps slot is back');
-  const { sections, contents } = sectionsInHtml(page.body);
-  for (const p of sectionProblems(sections, contents)) at(p);
+  const { sections, row } = sectionsInHtml(page.body);
+  for (const p of sectionProblems(sections, row)) at(p);
   if (/class="rail"/.test(page.body)) at('the left rail is back');
 }
 
