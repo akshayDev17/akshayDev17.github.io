@@ -53,634 +53,479 @@
 })(window,{"key":"site-theme","event":"site-theme-change","ids":["classic-light","classic-dark"],"light":"classic-light","dark":"classic-dark"});</script>
 <link rel="stylesheet" href="/assets/site-themes/v0.2.0/themes.css">
 <!-- /site-themes:head -->
-<title>Akshay Prabhakant — machine-learning and agent infrastructure</title>
+<script>document.documentElement.classList.add('js')</script>
+<title>Akshay Prabhakant, AI engineer</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F172A'/%3E%3Cpath d='M6 15.5 16 7l10 8.5M10 13v12h12V13' fill='none' stroke='%235BC28C' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<meta name="description" content="Founding product engineer at RunWhen. Production RAG, tool-calling agents, guardrails and agent evaluation — and the atlases I build to make large things legible.">
+<meta name="description" content="Founding product engineer at RunWhen. Retrieval, tool-calling agents and guardrails that hold up in production, and the maps that make them legible.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300..600&display=swap" rel="stylesheet">
 <style>
 /* This page works on its own, and site-shell adds to it on the exact /.
    - On its own (GitHub Pages; also /?anything and /index.html, which
      site-shell's route does not cover): the theme comes from the pinned
      site-themes package, synced into this page by scripts/sync-site-themes.mjs
      (the inline boot script and themes.css above, the picker module below).
+     The site-path slot is empty then, so the bar holds only the picker.
    - At akshayprabhakant.com/: site-shell adds the same boot script, tokens and
      picker first (the copies here then do nothing: the boot and the picker
      guard against running twice, and themes.css repeats the same values), and
      replaces the site-slot element's contents with the site row from
      site-themes src/apps.ts.
-   This page keeps its own names through the alias block below. Never define
-   the shared names (--surface, --accent, --card, --shadow-rest, …) here: a
-   later :root rule would override every theme. */
+   The page reads the shared names (--surface, --text, --accent, --card, …) and
+   defines none of them: a later :root rule would override every theme. Its own
+   names below are sizes, the font stack and one tint, nothing the package owns. */
+/* ── tokens: the site-themes names are read, never redefined ─────────── */
 :root{
-  --paper:var(--surface,#EEF1F8); --paper-2:var(--surface-2,#E2E8F4); --ink:var(--text,#0F1220); --muted:var(--text-muted,#525A6B);
-  --rule:var(--line,#D3D9E6); --rule-2:var(--line-strong,#BCC4D6); --annot:var(--accent,#3A4BD8);
-  --serif:var(--font-serif,"Newsreader",ui-serif,Georgia,serif);
-  /* Display reverted to Newsreader: Instrument Serif was tried and rejected as
-     not sitting right in this page. The token stays so the display face remains
-     a separate, swappable decision rather than being folded back into --serif. */
-  --display:var(--serif);
-  --mono:var(--font-mono,"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace);
-  --s1:.25rem; --s2:.5rem; --s3:.75rem; --s4:1rem; --s5:1.5rem; --s6:2rem; --s7:3rem; --s8:4.5rem;
-  --col:68rem;                            /* 1088px ceiling — every ruled block and both card columns end on it */
-  /* The gutter is whichever is larger: a minimum pad, or whatever remains once
-     the 1088px column has taken its space. That remainder IS the centring —
-     and because the section rules and every other full-bleed element derive
-     from --pad, this one value relocates the column and everything measured
-     against it. */
-  --pad:max(clamp(1.25rem,5vw,5.5rem),calc((100vw - var(--col)) / 2));
-
-  /* ── card system ──────────────────────────────────────────────────────
-     The reference's geometry, carrying this page's palette — but NOT its
-     translucency maths, because that maths is symmetric and only works on
-     near-black. A 50%-white overlay lifts a dark ground a long way; on a
-     pale cool ground the same mix is a 1.05:1 fill, i.e. a boundary the
-     reader has to be told about. The reference learned this itself — its
-     palette comment records raising its own border token until card
-     outlines cleared 3:1. So: opaque card (--card), a border that clears
-     3:1 against the ground unaided (--card-line, gated by site-themes in
-     every theme), and depth from a NEUTRAL shadow (--shadow-rest/-hover).
-     Never from the annotation colour, which a tinted shadow would spend on
-     decoration and turn into a glow.                                    */
-  --r-card:var(--radius-card,.7rem);
+  --font:var(--font-serif,"Newsreader",ui-serif,Georgia,serif);
+  --m:clamp(16px,2.2vw,32px);
+  --t-display:clamp(40px,5.6vw,84px);
+  --t-head:clamp(24px,2.3vw,34px);
+  --t-body:clamp(18px,1.4vw,20px);
+  --t-small:16px;
   --ease:cubic-bezier(.2,.7,.3,1);
+  --tone:color-mix(in srgb,var(--text) 9%,var(--card));
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:var(--paper);color:var(--ink);-webkit-text-size-adjust:100%}
-body{font-family:var(--serif);font-optical-sizing:auto;font-size:1.0625rem;line-height:1.7}
+[hidden]{display:none!important}
+html{background:var(--surface);color:var(--text-body);-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{font-family:var(--font);font-optical-sizing:auto;font-size:var(--t-body);line-height:1.55;font-weight:400;min-height:100svh}
+img{display:block;max-width:100%;height:auto}
 a{color:inherit}
-::selection{background:var(--annot);color:var(--paper)}
-
-/* ── the card ─────────────────────────────────────────── */
-.card{
-  position:relative;isolation:isolate;      /* contains the wash at z-index:-1 */
-  border:1px solid var(--card-line);
-  border-radius:var(--r-card);
-  background:var(--card);
-  box-shadow:var(--shadow-rest);
-  transition:transform .24s var(--ease), border-color .24s var(--ease), box-shadow .24s var(--ease);
-}
-.card-light{
-  position:absolute;inset:0;z-index:-1;pointer-events:none;
-  opacity:var(--card-on,0);
-  background:radial-gradient(18rem 18rem at calc(var(--card-px,.5) * 100%) calc(var(--card-py,.5) * 100%),
-    color-mix(in oklab, var(--annot) 10%, transparent) 0%,
-    color-mix(in oklab, var(--annot) 4%, transparent) 42%,
-    transparent 72%);
-  transition:opacity .24s var(--ease);
-}
-/* Only a card that is itself a link may promise a click. Research and
-   Experience are static panels holding inner links, so they keep the resting
-   shadow and never elevate; and the tilt binds to :hover only, never to
-   :focus-within, so tabbing to a DOI link cannot tilt a 896px card. */
-@media (hover:hover) and (pointer:fine){
-  .work-card:hover, .bib > li:hover{
-    border-color:var(--card-line-hover);
-    box-shadow:var(--shadow-hover);
-    transform:perspective(900px) translateY(-4px)
-      rotateX(calc((var(--card-py,.5) - .5) * -2.4deg))
-      rotateY(calc((var(--card-px,.5) - .5) * 2.4deg));
-  }
-}
-.work-card:focus-visible, .bib > li:focus-within{border-color:var(--card-line-hover);box-shadow:var(--shadow-hover)}
-@media (prefers-reduced-motion:reduce){
-  .card{transition:border-color .24s var(--ease), box-shadow .24s var(--ease)}
-  .work-card:hover,.work-card:focus-visible,.bib > li:hover,.bib > li:focus-within{transform:none}
-}
-
-/* ── main ─────────────────────────────────────────────── */
-/* No max-width here. The gutter above is derived from the viewport, so a cap
-   on this box makes the padding exceed the box and the column collapses —
-   measured at 0px wide and a 20,906px document at 2560 before this was fixed. */
-main{padding:0 var(--pad)}
-section{position:relative;padding:var(--s7) 0 var(--s6)}
-section::before{content:"";position:absolute;top:0;left:calc(-1 * var(--pad));right:calc(-1 * var(--pad));height:1px;background:var(--rule)}
-.shead{display:flex;align-items:baseline;gap:var(--s3);margin-bottom:var(--s5);max-width:var(--col)}
-.shead .num{font-family:var(--mono);font-size:.6875rem;letter-spacing:.1em;color:var(--annot)}
-.shead h2{font-family:var(--display);font-size:1.625rem;font-weight:400;letter-spacing:-.015em;line-height:1.2}
-.shead .note{margin-left:auto;font-family:var(--mono);font-size:.6875rem;letter-spacing:.06em;color:var(--muted)}
-.shead .note a{color:var(--annot);text-decoration:none}
-
-/* ── title plate ──────────────────────────────────────── */
-.plate{padding:var(--s7) 0 var(--s6)}
-
-/* the top line: the site row (the site-path slot element, filled by
-   site-shell from the site-themes app list; empty when the page is not
-   composed) and, on a portrait phone only, the theme picker at its right end */
-site-slot{display:block}
-.topline{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:44px}
-.topline site-slot{flex:1 1 auto;min-width:0}
-.plate h1{font-family:var(--display);font-size:clamp(1.7rem,3.92vw,3.3rem);line-height:1.08;font-weight:400;
-  letter-spacing:-.02em;margin:var(--s5) 0 0;max-width:35ch;text-wrap:balance}
-.plate h1 em{font-style:italic}
-
-/* the availability badge — a pill, a live dot, and a link to the contact section */
-.statusbar{margin:0;display:flex;align-items:center;justify-content:space-between;gap:var(--s3)}
-
-/* the theme picker (<site-theme-picker>, from site-themes). One
-   sits at the right end of the status line; at 640px and below, where the
-   status pill needs the whole width, a second one sits at the right end of the
-   top line instead, beside the site row, so neither adds a line. */
-site-theme-picker{font-family:var(--mono);font-size:.75rem;letter-spacing:.02em;color:var(--muted)}
-.topline site-theme-picker{display:none;flex:none}
-.statusbar{margin-top:var(--s4)}
-.status{
-  display:inline-flex;align-items:center;gap:var(--s2);min-height:2.75rem;
-  padding-inline:var(--s4);border-radius:999px;
-  border:1px solid color-mix(in oklab,var(--card-line) 55%,transparent);
-  background:color-mix(in oklab,var(--card) 70%,transparent);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-  color:var(--muted);font-family:var(--mono);font-size:.8125rem;letter-spacing:.02em;
-  text-decoration:none;
-  transition:border-color .24s var(--ease),color .24s var(--ease),transform .24s var(--ease);
-}
-.status:hover{border-color:color-mix(in oklab,var(--annot) 60%,transparent);color:var(--ink);transform:translateY(-2px)}
-.status:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.status .dot{width:6px;height:6px;border-radius:50%;background:var(--annot);animation:live 2.4s ease-in-out infinite}
-@keyframes live{0%,100%{opacity:1}50%{opacity:.35}}
-
-/* the byline — name · role · location. Separators are drawn in CSS so they
-   simply cease to exist when the line stacks, instead of dangling. */
-.byline{
-  display:flex;flex-direction:column;align-items:flex-start;gap:var(--s1);
-  margin-top:var(--s5);color:var(--muted);
-  font-family:var(--mono);font-size:.75rem;line-height:1.7;letter-spacing:.08em;text-transform:uppercase;
-}
-.byline .bname{color:var(--ink)}
-@media (min-width:768px){
-  .byline{flex-direction:row;flex-wrap:wrap;align-items:center;gap:var(--s3)}
-  .byline > span + span::before{
-    content:"";display:inline-block;width:1.25rem;height:1px;background:var(--rule-2);
-    vertical-align:middle;margin-right:var(--s3);
-  }
-}
-/* the contents line: in-page links to the sections, under the byline. Plain
-   text links, not sticky, no JavaScript. Each is a 44px-tall target. */
-.contents{margin-top:var(--s3)}
-.contents ul{display:flex;flex-wrap:wrap;column-gap:var(--s5);list-style:none}
-.contents a{display:inline-flex;align-items:center;min-height:44px;font-size:1.0625rem;
-  text-decoration:underline 1px;text-decoration-color:var(--rule-2);text-underline-offset:.3em}
-.contents a:hover{text-decoration-color:var(--ink)}
-
-/* Measured against the 1088px column at 1440: the headline closes to a 12px
-   gap at 35ch and drops from four lines to three. The body text stops at 75ch
-   and still leaves ~300px — deliberately. ch scales with font-size, so a
-   fixed-pixel column can only ever be FILLED by the largest type on the page;
-   closing the body gap needs 104ch, which is 110-130 characters a line and
-   unreadable. The limit is the readable one, not the filled one. */
-.plate .standfirst{margin-top:var(--s5);max-width:75ch;font-size:1.1875rem;color:var(--text-body)}
-.plate .thesis{margin-top:var(--s4);max-width:75ch;font-size:1.0625rem;color:var(--text-body)}
-.plate .thesis a{color:var(--annot);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--annot) 35%,transparent)}
-.plate .thesis a:hover{border-bottom-color:var(--annot)}
-.record{margin-top:var(--s6);border-top:1px solid var(--rule);max-width:var(--col)}
-.record div{display:grid;grid-template-columns:10rem minmax(0,1fr);gap:var(--s4);padding:var(--s3) 0;border-bottom:1px solid var(--rule)}
-.record dt{font-family:var(--mono);font-size:.6875rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:.35em}
-.record dd{font-size:1rem;max-width:82ch}
-.fig{font-family:var(--mono);font-variant-numeric:tabular-nums}
-
-.prose{max-width:64ch;font-size:1.125rem}
-.prose a{color:var(--annot);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--annot) 35%,transparent)}
-.prose a:hover{border-bottom-color:var(--annot)}
-
-/* ── work: a grid of cards, index hanging in its own column ── */
-.work-grid{display:grid;grid-template-columns:1fr;gap:var(--s4);max-width:var(--col);list-style:none}
-@media (min-width:901px){ .work-grid{grid-template-columns:1fr 1fr;gap:var(--s5)} }
-.work-grid li{display:flex}
-.work-card{
-  display:grid;grid-template-columns:2rem minmax(0,1fr);column-gap:var(--s3);
-  width:100%;padding:var(--s4) var(--s4) var(--s4) var(--s3);
-  text-decoration:none;overflow:hidden;            /* carries the light wash */
-}
-.work-card .idx{grid-column:1;margin-top:.3em;
-  font-family:var(--mono);font-size:.6875rem;color:var(--muted);transition:color .24s var(--ease)}
-.work-card:hover .idx{color:var(--annot)}
-.work-main{grid-column:2;display:flex;flex-direction:column;align-self:stretch}
-.work-main h3{font-size:1.25rem;font-weight:400;line-height:1.25;letter-spacing:-.01em;
-  transition:color .24s var(--ease)}
-.work-main .desc{margin-top:var(--s2);color:var(--muted);font-size:.9375rem;line-height:1.6}
-.work-main .foot{margin-top:auto;padding-top:var(--s4);border-top:1px solid var(--rule);
-  display:flex;flex-wrap:wrap;align-items:baseline;gap:6px var(--s3);
-  font-family:var(--mono);font-size:.6875rem;letter-spacing:.06em;color:var(--muted)}
-.work-main .foot .state{color:var(--ink)}
-.work-main .foot .state.now{color:var(--annot)}
-.work-main .foot .dot{width:3px;height:3px;border-radius:50%;background:var(--rule-2);align-self:center}
-
-/* ── chips are tags: a pill, not a square inside a rounded card ── */
-.chip{display:inline-block;font-family:var(--mono);font-size:.6875rem;letter-spacing:.06em;
-  padding:2px 8px;border:1px solid var(--rule-2);border-radius:999px;color:var(--muted)}
-.chip.if{border-color:var(--annot);color:var(--annot)}
-.lrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px var(--s4);font-family:var(--mono);font-size:.75rem}
-.lrow a{color:var(--annot);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--annot) 35%,transparent);padding-bottom:1px}
-.lrow a:hover{border-bottom-color:var(--annot)}
-.cite{font-family:var(--mono);font-size:.6875rem;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
-.cite b{font-weight:400;font-size:1.0625rem;color:var(--ink);letter-spacing:0;text-transform:none}
-.vr{width:1px;height:.9em;background:var(--rule-2);display:inline-block;align-self:center}
-
-/* ── research ─────────────────────────────────────────── */
-/* three measured cells filling the row, divided by hairlines */
-.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);
-  border-bottom:1px solid var(--rule);padding:var(--s5) 0;margin-bottom:var(--s5);max-width:var(--col)}
-.stats div{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
-.stats div+div{border-left:1px solid var(--rule)}
-.stats .v{font-family:var(--mono);font-size:2rem;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.stats .k{font-family:var(--mono);font-size:.625rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-
-.bib{list-style:none;max-width:var(--col);display:flex;flex-direction:column;gap:var(--s4)}
-.bib > li{padding:var(--s6);overflow:hidden}
-/* every paper card is a link to the paper: the title carries a stretched hit
-   area covering the whole card, and each inner link is raised above it so it
-   keeps its own target. Nested anchors are invalid, so this is the way. */
-.bib h3 a.stretch{text-decoration:none}
-.bib h3 a.stretch::after{content:"";position:absolute;inset:0;z-index:1}
-.bib > li a:not(.stretch),.bib > li .chip{position:relative;z-index:2}
-.bib-main{display:flex;flex-direction:column;gap:var(--s3)}
-.bib-journal{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
-.bib-journal .jname{font-family:var(--mono);font-size:.8125rem;color:var(--annot);text-decoration:none;
-  border-bottom:1px solid color-mix(in srgb,var(--annot) 35%,transparent)}
-.bib-journal .jname:hover{border-bottom-color:var(--annot)}
-.bib h3{font-size:1.25rem;font-weight:400;line-height:1.3;letter-spacing:-.01em;max-width:34ch}
-.bib-authors{font-family:var(--mono);font-size:.75rem;color:var(--muted);letter-spacing:.02em}
-.bib-authors b{color:var(--ink);font-weight:400}
-.bib-cite{font-family:var(--mono);font-size:.75rem;color:var(--muted);letter-spacing:.02em}
-.bib-links{margin-top:auto;padding-top:var(--s4)}
-.bib-abstract{color:var(--muted);font-size:1rem;line-height:1.75;max-width:56ch}
-.bib-abstract .lead{color:var(--text-body)}
-@media (min-width:1024px){
-  .bib li{display:grid;grid-template-columns:minmax(0,24rem) minmax(0,1fr);column-gap:3.5rem}
-  .bib-main{min-height:15rem}
-}
-
-/* ── experience: cards, no overflow:hidden so the sticky rail survives ── */
-.jobs{list-style:none;max-width:var(--col);display:flex;flex-direction:column;gap:var(--s4)}
-.job{padding:var(--s6)}
-/* fade only — a translate on the card would become the containing block for
-   the sticky meta rail inside it, and disable the rail while it animates */
-.job.rv{transform:none}
-.job-meta h3{font-size:1.1875rem;font-weight:500;line-height:1.25}
-.job-meta .range{display:block;margin-top:3px;font-family:var(--mono);font-size:.75rem;color:var(--muted);letter-spacing:.02em}
-.job-meta .loc{margin-top:var(--s2);font-size:.875rem;color:var(--muted)}
-.job-meta .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:var(--s4)}
-.job-body{display:flex;flex-direction:column;gap:var(--s5);margin-top:var(--s5)}
-.job-body h4{font-size:.9375rem;font-weight:400;line-height:1.4}
-.job-body h4 .t{font-weight:500}
-.job-body h4 .d{font-family:var(--mono);font-size:.75rem;color:var(--muted);letter-spacing:.02em}
-.job-body ul{list-style:none;margin-top:var(--s3);display:flex;flex-direction:column;gap:var(--s2)}
-.job-body li{border-left:2px solid var(--rule);padding-left:var(--s4);
-  font-size:.9375rem;line-height:1.65;color:var(--text-body)}
-.ladder{position:relative;display:flex;flex-direction:column;gap:var(--s6);padding-left:var(--s5)}
-.ladder::before{content:"";position:absolute;left:5px;top:.55rem;bottom:.55rem;width:1px;background:var(--rule)}
-.rung{position:relative}
-.rung::before{content:"";position:absolute;left:calc(-1 * var(--s5));top:.5rem;
-  width:11px;height:11px;border-radius:50%;border:1px solid var(--rule-2);background:var(--card)}
-.rung[data-current]::before{border-color:var(--annot);background:var(--annot)}
-.resume-btn{margin-top:var(--s5)}
-@media (min-width:1024px){
-  .job{display:grid;grid-template-columns:16rem minmax(0,1fr);column-gap:2.5rem;padding:var(--s7)}
-  .job-meta{position:sticky;top:5.5rem;align-self:start}
-  .job-body{margin-top:0}
-  .job-meta .chips{margin-top:var(--s5)}
-}
-
-/* ── elsewhere ────────────────────────────────────────── */
-.links{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s4);max-width:var(--col)}
-.links a{display:flex;flex-direction:column;gap:var(--s3);text-decoration:none}
-.links .ic{width:3.5rem;height:3.5rem;display:grid;place-items:center;border:1px solid var(--rule);
-  color:var(--ink);border-radius:var(--r-card);
-  transition:border-color .24s var(--ease),color .24s var(--ease),background .24s var(--ease)}
-.links svg{width:1.5rem;height:1.5rem;display:block}
-.links a:hover .ic{border-color:var(--annot);color:var(--annot);background:var(--paper-2)}
-.links .lbl{font-family:var(--mono);font-size:.6875rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.links a:hover .lbl{color:var(--ink)}
-.foot{padding:var(--s6) 0 var(--s7);font-family:var(--mono);font-size:.6875rem;letter-spacing:.06em;color:var(--muted)}
-
-/* ── motion ───────────────────────────────────────────── */
-.rv{opacity:0;transform:translateY(8px)}
-.rv.in{opacity:1;transform:none;transition:opacity .24s var(--ease),transform .24s var(--ease)}
-.job.rv.in{transition:opacity .24s var(--ease)}
+::selection{background:var(--text);color:var(--surface)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+h1,h2,h3{font-weight:300;color:var(--text);text-wrap:balance}
+h2{font-size:var(--t-head);line-height:1.15;letter-spacing:-.01em}
+p{text-wrap:pretty}
+.link{color:var(--text);text-decoration:underline 1px;text-underline-offset:.3em;text-decoration-color:var(--text-muted);transition:text-decoration-color .24s var(--ease),color .24s var(--ease)}
+.link:hover{text-decoration-color:var(--accent);color:var(--accent)}
+.small{font-size:var(--t-small);line-height:1.5}
+.muted{color:var(--text-muted)}
+
+/* ── the bar: the shared site row and the theme picker, on plain ground ──
+   The row is what site-shell puts in the slot: <nav class="sp"><ul class="sp-apps">,
+   the current app as <a class="sp-app" aria-current><span class="sp-label">, with its own
+   <style> in the slot. The ".bar .sp" selectors outrank that style, which comes later. */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px var(--m);min-height:64px;background:var(--surface);position:relative;z-index:5}
+.bar site-slot{flex:1 1 auto;min-width:0}
+.bar .sp{font-size:var(--t-small)}
+.bar .sp-apps{scroll-snap-type:x proximity;scroll-padding-inline:8px}
+.bar .sp-apps li{scroll-snap-align:start}
+.bar .sp a{min-height:48px}
+@media (max-width:900px){.bar{gap:8px}}
+site-theme-picker{font-family:var(--font);font-size:var(--t-small);color:var(--text-muted);flex:none}
+site-theme-picker::part(select){text-align:right;font:inherit;color:var(--text-muted);background:transparent;border:0;border-radius:0;min-height:44px;padding:0 4px;cursor:pointer}
+site-theme-picker::part(select):hover{color:var(--text)}
+
+/* ── one pair of margins, one 12-column grid ─────────────────────────── */
+.wrap{padding-left:var(--m);padding-right:var(--m)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:16px}
+section{position:relative}
+.sec{padding-top:clamp(80px,10vw,144px);padding-bottom:clamp(24px,3vw,48px)}
+
+/* ── buttons: flat, square; Email is the one solid light element ─────── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:0 28px;background:var(--text);color:var(--surface);font-family:inherit;font-size:var(--t-body);font-weight:500;text-decoration:none;border:0;border-radius:0;cursor:pointer;transition:transform .24s var(--ease),opacity .24s var(--ease)}
+.btn:hover{transform:translateY(-3px)}
+.btn:active{transform:translateY(0);opacity:.85}
+.btn svg,.ln svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ln-row{display:flex;flex-wrap:wrap;gap:12px;list-style:none}
+.ln{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;background:var(--tone);color:var(--text);font-size:var(--t-small);text-decoration:none;transition:transform .24s var(--ease),background-color .24s var(--ease)}
+.ln:hover{transform:translateY(-3px);background:color-mix(in srgb,var(--text) 16%,var(--card))}
+.ln:active{transform:translateY(0)}
+
+/* ── the section row: the three places on this page, one plain bar that stays at the top ── */
+.secnav{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:0 var(--m);background:var(--card);transition:transform .32s var(--ease)}
+.secnav ul{display:flex;align-items:center;gap:0 6px;list-style:none;margin-left:-10px}
+.secnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font-size:var(--t-small);color:var(--text);text-decoration:none;white-space:nowrap}
+.secnav ul a:hover{color:var(--accent)}
+.secnav a[aria-current]{text-decoration:underline 2px;text-underline-offset:.35em}
+.secnav .sec-mail{color:var(--text-muted);padding:0}
+.secnav .sec-mail:hover{color:var(--text);text-decoration:underline 1px;text-underline-offset:.3em}
+.secnav .sec-mail svg{display:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+section{scroll-margin-top:52px}
+
+/* ── hero: a card over a room; the room is a real map (Graph Notes, in the page's own theme) ── */
+.hero{position:relative;display:grid;align-items:center;justify-items:center;min-height:max(560px,calc(100svh - 64px - 52px));overflow:hidden;padding:var(--m)}
+.room{position:absolute;inset:0;overflow:hidden;background:var(--surface-2)}
+.room video,.room img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.card{position:relative;z-index:1;width:min(56%,820px);background:var(--card);padding:clamp(24px,2.4vw,40px);display:flex;flex-direction:column;gap:20px}
+.card h1{font-size:var(--t-display);line-height:1.02;letter-spacing:-.02em;max-width:11em}
+.facts{color:var(--text);max-width:30em}
+.lede{max-width:34em;color:var(--text-body)}
+.card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:8px}
+.credit{color:var(--text-muted)}
+
+/* ── experience: the main course, one flat field, one size per row ───── */
+.exp{background:var(--surface);padding:clamp(96px,12vw,176px) var(--m) clamp(56px,7vw,96px)}
+.fld{background:var(--surface-2);padding:clamp(96px,12vw,176px) var(--m) clamp(56px,7vw,96px)}
+.sec.end{padding-bottom:clamp(96px,12vw,176px)}
+.exp-head{row-gap:24px;align-items:start}
+.exp-head h2{grid-column:1/5}
+.exp-lead{grid-column:5/-1;max-width:34em;color:var(--text)}
+.jobs{list-style:none;margin-top:clamp(56px,7vw,112px);display:flex;flex-direction:column;gap:clamp(56px,6vw,96px)}
+.job{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:16px;row-gap:24px}
+.row{grid-column:1/-1;display:grid;grid-template-columns:subgrid;font-size:var(--t-head);line-height:1.2;color:var(--text);font-weight:300;align-items:baseline;row-gap:4px}
+.row .a{grid-column:1/5}.row .b{grid-column:5/9}.row .c{grid-column:9/10}.row .d{grid-column:10/-1;text-align:right;font-variant-numeric:tabular-nums}
+.did{grid-column:5/-1;grid-row:2;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px;align-content:start}
+.did p{color:var(--text)}
+/* the rail: what the empty column holds, the stack with its logos and one figure from the role's own bullets */
+.proofcol{grid-column:1/5;grid-row:2;display:flex;flex-direction:column;gap:28px;align-self:start}
+.proofcol .lab{color:var(--text-muted);margin-bottom:10px}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;background:var(--tone);color:var(--text);font-size:var(--t-small);line-height:1;white-space:nowrap}
+.chip svg{width:18px;height:18px;fill:currentColor;flex:none}
+.proof{margin:0;display:flex;flex-direction:column;gap:12px;color:var(--text)}
+.proof .big{display:none;font-size:var(--t-display);line-height:1;letter-spacing:-.02em;font-weight:300;color:var(--text)}
+.proof .big small{font-size:var(--t-head)}
+.proof .cap{display:none;color:var(--text-muted)}
+.proof .cap.keep{display:block}
+.ag{display:flex;flex-direction:column;gap:14px}
+.ag .ln2{display:flex;flex-direction:column;gap:8px}
+.ag .sq{list-style:none;display:flex;gap:6px}
+.ag .sq li{width:22px;height:22px;border:2px solid var(--text-muted)}
+.ag .tl{display:grid;grid-template-columns:repeat(37,minmax(0,1fr));gap:3px;max-width:400px}
+.ag .tl i{aspect-ratio:1;border-radius:50%;background:var(--text-muted);opacity:.7}
+.ag .one{display:flex;align-items:center;gap:12px}
+.ag .one i{width:36px;height:36px;background:var(--accent);flex:none}
+.ag .one code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--t-small)}
+.rg{position:relative;height:64px;margin:6px 0 0}
+.rg .ax{position:absolute;left:0;right:0;top:calc(50% - 7px);height:14px;background:color-mix(in srgb,var(--text) 10%,transparent)}
+.rg .rb{position:absolute;height:14px;top:calc(50% - 7px)}
+.rg .rb.pre{background:color-mix(in srgb,var(--text) 35%,transparent)}
+.rg .rb.post{background:var(--accent)}
+.rg .pt{position:absolute;width:14px;height:14px;border-radius:50%;top:calc(50% - 7px);transform:translateX(-50%)}
+.rg .pt.b{background:color-mix(in srgb,var(--text) 45%,transparent)}
+.rg .pt.a{background:var(--accent)}
+.rg .lb{position:absolute;color:var(--text);white-space:nowrap;transform:translateX(-50%);line-height:1.2}
+.rg .lb.up{top:0}.rg .lb.dn{bottom:0}
+
+/* ETA chart: grey is before, the accent blue is after; ranges are written on the bars */
+.dia-h{font-size:var(--t-small);color:var(--text);letter-spacing:.01em}
+.mrow{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;column-gap:12px;margin-top:18px}
+.mlab{color:var(--text-muted);line-height:1.25}
+.dkey{list-style:none;display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--text-muted);margin-top:6px}
+.dkey li{display:inline-flex;align-items:center;gap:8px}
+.k{display:inline-block;width:14px;height:14px;flex:none}
+.k.pre{background:color-mix(in srgb,var(--text) 35%,transparent)}
+.k.post{background:var(--accent)}
+.rg2{position:relative;height:36px}
+.rg2 .ax{position:absolute;left:0;right:0;top:0;bottom:0;background:color-mix(in srgb,var(--text) 8%,transparent)}
+.rg2 .rb{position:absolute;top:0;height:36px;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.rg2 .rb b{font-weight:400;font-size:14px;font-variant-numeric:tabular-nums}
+.rg2 .rb.pre{background:color-mix(in srgb,var(--text) 35%,transparent);color:var(--text)}
+.rg2 .rb.post{background:var(--accent);color:var(--card)}
+.xrow{margin-top:6px}
+.xs{position:relative;height:1.3em;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.xs span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.xs span:first-child{transform:none}.xs span:last-child{transform:translateX(-100%)}
+.rg.nl{height:52px;margin:0}
+.rg.nl .ax{top:32px;height:6px}
+.rg.nl .rb{top:34px;height:2px;left:26.67%;width:40%;background:color-mix(in srgb,var(--text) 30%,transparent)}
+.rg.nl .pt{top:28px;width:14px;height:14px}
+.rg.nl .lb{top:0;font-size:14px;font-variant-numeric:tabular-nums}
+.rg.nl .lb:first-of-type{}
+/* a term with a note: dotted underline, a small box opens on hover, focus or tap */
+.term{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:help;text-decoration:underline dotted;text-decoration-thickness:1.5px;text-underline-offset:4px;text-decoration-color:var(--accent)}
+.term:hover,.term[aria-expanded="true"]{color:var(--accent)}
+.tip{position:fixed;z-index:50;width:min(340px,calc(100vw - 24px));background:color-mix(in srgb,var(--text) 12%,var(--card));color:var(--text);box-shadow:0 10px 30px color-mix(in srgb,#000 28%,transparent);padding:16px 18px;display:flex;flex-direction:column;gap:10px;font-size:var(--t-small);line-height:1.45;opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .16s,transform .16s}
+.tip.on{opacity:1;pointer-events:auto;transform:none}
+.tip h4{font-size:var(--t-small);font-weight:600;color:var(--text)}
+.tip p{color:var(--text)}
+.tip .why{color:var(--text-muted)}
+.tip .why b{color:var(--text);font-weight:600}
+@media (prefers-reduced-motion:reduce){.tip{transition:none;transform:none}}
+.stat{font-size:var(--t-display);line-height:1;letter-spacing:-.02em;font-weight:300;color:var(--text)}
+.tools-row{margin-top:clamp(40px,5vw,72px);display:flex;flex-direction:column;gap:12px}
+.tools-row .lab{color:var(--text-muted)}
+/* the two other layouts, for comparison (?exp=b, ?exp=c) */
+
+/* ── projects: names as the index ─────────────────────────────────────── */
+.names{list-style:none;margin-top:clamp(32px,4vw,64px);display:flex;flex-direction:column;gap:clamp(40px,5vw,80px)}
+.name-row{align-items:start;row-gap:16px}
+.name-row .n{grid-column:1/9}
+.name-row .d{grid-column:9/-1;padding-top:.6em}
+.name-row .meta{margin-top:12px;display:flex;flex-wrap:wrap;gap:0 24px;align-items:center}
+.name{display:inline-block;font-size:var(--t-display);line-height:1.02;letter-spacing:-.02em;font-weight:300;color:var(--text);text-decoration:none;transition:transform .3s var(--ease),color .24s var(--ease)}
+.name:hover{transform:translateX(8px);color:var(--accent)}
+
+/* ── research: the figures in a sentence, one card per article, the article's main molecule behind it ── */
+.res-head{row-gap:24px;align-items:start}
+.res-head .t{grid-column:1/8}
+.res-head .t .fig-line{font-size:var(--t-head);line-height:1.25;color:var(--text);font-weight:300;margin-top:20px;max-width:24em}
+.res-edu{grid-column:9/-1;display:flex;flex-direction:column;gap:16px;padding-top:6px}
+.papers{list-style:none;margin-top:clamp(48px,6vw,96px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.paper{display:flex;flex-direction:column;background:var(--card)}
+.rc-pic{margin:0}
+.rc-pic picture{display:block}
+.rc-pic picture.th-light{display:none}
+html[data-theme="classic-light"] .rc-pic picture.th-dark{display:none}
+html[data-theme="classic-light"] .rc-pic picture.th-light{display:block}
+.rc-pic img{width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--card)}
+.rc-pic figcaption{padding:0 clamp(20px,2vw,28px);color:var(--text-muted);max-width:34em}
+.rc-body{padding:24px clamp(20px,2vw,28px) clamp(24px,2.4vw,36px);display:flex;flex-direction:column;gap:16px;flex:1}
+.paper .y{font-size:var(--t-head);line-height:1.1;color:var(--text);font-weight:300;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:16px}
+.paper .y .small{color:var(--text-muted)}
+.paper-title{color:var(--text);font-weight:500;line-height:1.3;text-decoration:none}
+.paper-title:hover{text-decoration:underline 1px;text-underline-offset:.3em}
+.paper .by{margin-top:10px;color:var(--text-muted)}
+.paper .by b{font-weight:500;color:var(--text)}
+.paper .venue{margin-top:6px;color:var(--text-muted)}
+.paper .links{margin-top:12px;display:flex;gap:20px}
+.abs .lead{color:var(--text)}
+
+/* ── motion: entrances only exist when the script runs ───────────────── */
+.js .rv{opacity:0;transform:translate3d(0,24px,0);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:calc(var(--d,0) * 80ms)}
+.js .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){
-  .rv{opacity:1;transform:none}
-  .rv.in{transition:none}
-  .status .dot{animation:none}
+  html{scroll-behavior:auto}
+  .js .rv{opacity:1;transform:none;transition:none}
+  .btn:hover,.ln:hover,.name:hover{transform:none}
 }
 
-/* ── responsive ───────────────────────────────────────── */
-@media (max-width:900px){
-  .shead .num,.record dt,.shead .note,.stats .k{font-size:.6875rem}
-  .work-card .idx,.work-main .foot,.job-meta .range,.job-meta .loc,.bib-authors,.foot{font-size:.75rem}
-
-  .plate{padding:var(--s6) 0 var(--s5)}
-  .plate h1{font-size:clamp(1.9rem,7.4vw,2.5rem);max-width:none}
-  .plate .standfirst,.plate .thesis{font-size:1.0625rem}
-  section{padding:var(--s6) 0 var(--s5)}
-  .shead{flex-wrap:wrap;margin-bottom:var(--s4)}
-  .shead .note{margin-left:0;flex-basis:100%}
-  .prose{font-size:1.0625rem}
-  .record div{grid-template-columns:1fr;gap:var(--s2)}
-  .stats{gap:var(--s3) var(--s6)}
-  .stats .v{font-size:1.625rem}
-
-  .work-card{padding:var(--s4) var(--s4) var(--s4) var(--s3)}
-  .bib li{padding:var(--s5)}
-  .bib-abstract{max-width:none}
-  .bib-links{margin-top:var(--s4);padding-top:0}
-  .bib h3{font-size:1.125rem;max-width:none}
-  .job{padding:var(--s5)}
-  .job-body{margin-top:var(--s4)}
-  .ladder{padding-left:var(--s4)}
-  .rung::before{left:calc(-1 * var(--s4))}
-  .links{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* ── tablet and phone ─────────────────────────────────────────────────── */
+@media (max-width:1000px){
+  .card{width:min(100%,760px)}
+  .exp-head h2,.exp-lead,.res-head .t,.res-edu{grid-column:1/-1}
+  .name-row .n,.name-row .d{grid-column:1/-1}
+  .row .a{grid-column:1/7}.row .b{grid-column:7/-1}.row .c{grid-column:1/7}.row .d{grid-column:7/-1}
+  .did{grid-column:1/-1;grid-row:auto}
+  .proofcol{grid-column:1/-1;grid-row:auto}
+  .proofcol{order:3}
+  .papers{grid-template-columns:minmax(0,1fr)}
+  .rc-pic img{aspect-ratio:16/7}
 }
-/* on a portrait phone the theme picker moves up beside the site row, which
-   scrolls sideways in what is left of the line (site-themes shell/nav.ts) */
 @media (max-width:640px){
-  .topline site-theme-picker{display:block}
-  .statusbar site-theme-picker{display:none}
-  /* phone-only floor for the mono apparatus: the 11px labels join the 12px
-     tier (byline, dates, authors) so no text on a phone computes below 12px.
-     Desktop declarations above stay as they are. */
-  .shead .num,.shead .note,.record dt,.stats .k,.chip,.cite,.links .lbl{font-size:.75rem}
-}
-
-@media print{
-  .topline,.contents,site-theme-picker{display:none}
-  body{font-size:10.5pt}
-  main{max-width:none}
-  .rv{opacity:1!important;transform:none!important}
-  .card{break-inside:avoid;box-shadow:none!important;transform:none!important}
-  section,li{break-inside:avoid}
-  a{text-decoration:none}
-  .foot{padding-top:1rem}
+  .bar{padding-top:4px;padding-bottom:4px}
+  .bar .sp{margin-left:-6px;max-width:calc(100% + 6px)}
+  .bar .sp a{padding:0 6px}
+  .secnav ul{margin-left:-8px;gap:0}
+  .secnav a{padding:0 8px}
+  .secnav .sec-mail{min-width:44px;justify-content:center}
+  .secnav .sec-mail span{display:none}
+  .secnav .sec-mail svg{display:block}
+  .hero{align-items:end;min-height:max(640px,calc(100svh - 120px))}
+  .card{width:100%;gap:16px}
+  .card h1{font-size:clamp(36px,10vw,44px);max-width:none}
+  .btn{flex:1 1 100%}
+  .ln-row{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .ln-row li{display:flex}
+  .ln{flex:1}
+  .row .a,.row .b,.row .c,.row .d{grid-column:1/-1;text-align:left}
+  .did{grid-template-columns:minmax(0,1fr)}
+  .rc-pic img{aspect-ratio:3/2}
 }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-adk" viewBox="0 0 32 32"><path d="M16.3306 19.6098C16.6842 20.0341 16.6268 20.6646 16.2026 21.0182L13.5619 23.2187L16.2026 25.4193C16.6268 25.7728 16.6842 26.4034 16.3306 26.8277C15.977 27.2519 15.3465 27.3093 14.9222 26.9557L11.4173 24.035C10.9076 23.6102 10.9076 22.8273 11.4173 22.4025L14.9222 19.4818C15.3465 19.1282 15.977 19.1855 16.3306 19.6098Z"/><path d="M21.0444 19.6098C20.6908 20.0341 20.7482 20.6646 21.1724 21.0182L23.8131 23.2187L21.1724 25.4193C20.7482 25.7728 20.6908 26.4034 21.0444 26.8277C21.398 27.2519 22.0285 27.3093 22.4528 26.9557L25.9577 24.035C26.4674 23.6102 26.4674 22.8273 25.9577 22.4025L22.4528 19.4818C22.0285 19.1282 21.398 19.1855 21.0444 19.6098Z"/><path d="M19.75 6C22.3043 6 24.375 8.07068 24.375 10.625C24.375 13.1793 22.3043 15.25 19.75 15.25H13.25C12.6977 15.25 12.25 15.6977 12.25 16.25C12.25 16.8023 12.6977 17.25 13.25 17.25H19.75C23.4089 17.25 26.375 14.2839 26.375 10.625C26.375 6.96611 23.4089 4 19.75 4H13.25C12.6977 4 12.25 4.44772 12.25 5C12.25 5.55228 12.6977 6 13.25 6H19.75Z"/><path d="M7 20.625H8.625C9.17728 20.625 9.625 20.1773 9.625 19.625C9.625 19.0727 9.17728 18.625 8.625 18.625H6.625C5.72754 18.625 5 19.3525 5 20.25V26.25C5 27.1475 5.72754 27.875 6.625 27.875H8.625C9.17728 27.875 9.625 27.4273 9.625 26.875C9.625 26.3227 9.17728 25.875 8.625 25.875H7V20.625Z"/><path d="M11.625 6C9.07068 6 7 8.07068 7 10.625C7 13.1793 9.07068 15.25 11.625 15.25H19.3196C19.8105 15.25 20.2084 15.648 20.2084 16.1389C20.2084 16.7525 19.711 17.25 19.0973 17.25H11.625C7.96611 17.25 5 14.2839 5 10.625C5 6.96611 7.96611 4 11.625 4H18.125C18.6773 4 19.125 4.44772 19.125 5C19.125 5.55228 18.6773 6 18.125 6H11.625Z"/><path d="M13 10.625C13 11.2463 12.4963 11.75 11.875 11.75C11.2537 11.75 10.75 11.2463 10.75 10.625C10.75 10.0037 11.2537 9.5 11.875 9.5C12.4963 9.5 13 10.0037 13 10.625Z"/><path d="M20.75 10.625C20.75 11.2463 20.2463 11.75 19.625 11.75C19.0037 11.75 18.5 11.2463 18.5 10.625C18.5 10.0037 19.0037 9.5 19.625 9.5C20.2463 9.5 20.75 10.0037 20.75 10.625Z"/></symbol><symbol id="i-litellm" viewBox="0 0 512 512"><path d="M511.9 82.5c-.8-.1-1.4-.1-1.9-.1c-81.6 0-163.2 0-244.8.1c-8.5 0-16.6 2-24.4 5.4c-15.7 6.9-27.4 18.8-39 30.7c10.8 0 21.6.1 32.4.1h126.3c1.5 0 2.9 0 4.9 1l-11.7 11.7c-18.7 18.6-37.5 37.1-56.1 55.8c-3.4 3.4-6.8 4.9-11.7 4.9c-50.7-.2-101.3-.1-152-.1c-1.8 0-3.6-.1-5.5-.1c-18.4 9.3-36.9 18.7-55.3 28c0 49.8 0 99.7-.1 149.5c0 1.8-.1 3.6-.2 5.5c36.8 0 73.5-.1 110.3-.1c12.5-12.5 24.9-25.1 37.4-37.6c10.7-10.7 21.5-21.4 32.1-32.2c2.3-2.4 4.7-3.4 8.1-3.4c81.6.1 163.2 0 244.7 0c2.1 0 4.2-.1 6.3-.1c.1-.8.1-1.7.1-2.5V85c.2-.8.1-1.6.1-2.5" opacity="0.35"/><path d="M183.2 374.8c12.5-12.5 24.9-25.1 37.4-37.6c10.7-10.7 21.5-21.4 32.1-32.2c2.3-2.4 4.7-3.4 8.1-3.4c81.6.1 163.2 0 244.7 0c2.1 0 4.2-.1 6.3-.1c0 24.4.1 48.8.1 73.2c-1.8 0-3.6.1-5.5.1H296.7c-19.8 0-39.6 0-59.4.1c-18 0-36.1-.1-54.1-.1M30.5 243.1C4.4 260.5-4 286.2 1.7 316.2c6.5 34.3 36.1 58 71.2 58.7c.1-1.8.2-3.6.2-5.5c0-49.8.1-99.7.1-149.5c-14.4 7.6-29.3 14.3-42.7 23.2m137.9-91.5c-13.4 13.4-26.6 26.8-40 40.2c1.8 0 3.6.1 5.5.1c50.7 0 101.3-.1 152 .1c4.9 0 8.3-1.4 11.7-4.9c17.2-17.4 34.7-34.6 52.1-51.9H184.8z" opacity="0.7"/><path d="M511.8 411.3c0 6.1 0 12.2.1 18.3H24c-1.7 0-3.4-.1-5-.1c18-18.2 35.9-36.4 53.9-54.6c36.8 0 73.6-.1 110.4-.1c18.1.1 36.1.1 54.2.2c19.8 0 39.6-.1 59.4-.1h209.7c1.8 0 3.6-.1 5.5-.1c-.2 12.1-.2 24.3-.3 36.5M365.4 119.6c-2-1-3.4-1-4.9-1H234.2c-10.8 0-21.6-.1-32.4-.1c-5.6 5.6-11.3 11.2-17 16.8h164.8c1.3-1.3 2.7-2.6 4-4c4-3.8 7.9-7.8 11.8-11.7"/></symbol><symbol id="i-looker" viewBox="0 0 24 24"><path d="M11.9475 0c-1.1598.0021-2.0982.944-2.096 2.1038a2.1 2.1 0 00.356 1.166l.895-.8959a.884.884 0 11.565.564l-.895.895c.9593.6478 2.2621.3953 2.91-.564.6478-.9593.3953-2.262-.564-2.91A2.096 2.096 0 0011.9475 0zm-.835 6.1128a3.2629 3.2629 0 00-.653-1.965l-1.164 1.162a1.667 1.667 0 01-.318 2.012l.632 1.5449a3.2819 3.2819 0 001.503-2.754zm-3.2499 1.666h-.03c-.9217.0009-1.6697-.7455-1.6707-1.6673-.001-.9217.7454-1.6697 1.6672-1.6707a1.669 1.669 0 01.9195.275l1.152-1.152c-1.4069-1.141-3.4724-.9257-4.6135.4811s-.9257 3.4723.481 4.6135a3.2799 3.2799 0 002.7275.6652l-.633-1.5439v-.001zm4.1279 1.3359c-.728 0-1.452.106-2.15.315l.922 2.2519c2.6872-.6819 5.4184.9438 6.1002 3.631.6818 2.6873-.9439 5.4184-3.6311 6.1002s-5.4184-.9439-6.1002-3.631c-.5682-2.2394.4655-4.5774 2.5041-5.6643l-.91-2.2449c-3.6908 1.808-5.2173 6.2657-3.4093 9.9567l.0005.001c1.808 3.6909 6.2657 5.2173 9.9567 3.4093l.001-.0005c3.6913-1.8071 5.2187-6.2645 3.4116-9.9558a7.4417 7.4417 0 00-6.6865-4.1696h-.008l-.001.001z"/></symbol><symbol id="i-vertexai" viewBox="0 0 24 24"><path d="M11.995 20.216a1.892 1.892 0 100 3.785 1.892 1.892 0 000-3.785zm0 2.806a.927.927 0 11.927-.914.914.914 0 01-.927.914z"/><path clip-rule="evenodd" d="M21.687 14.144c.237.038.452.16.605.344a.978.978 0 01-.18 1.3l-8.24 6.082a1.892 1.892 0 00-1.147-1.508l8.28-6.08a.991.991 0 01.682-.138z"/><path clip-rule="evenodd" d="M10.122 21.842l-8.217-6.066a.952.952 0 01-.206-1.287.978.978 0 011.287-.206l8.28 6.08a1.893 1.893 0 00-1.144 1.479z"/><path d="M4.273 4.475a.978.978 0 01-.965-.965V1.09a.978.978 0 111.943 0v2.42a.978.978 0 01-.978.965zM4.247 13.034a.978.978 0 100-1.956.978.978 0 000 1.956zM4.247 10.19a.978.978 0 100-1.956.978.978 0 000 1.956zM4.247 7.332a.978.978 0 100-1.956.978.978 0 000 1.956z"/><path d="M19.718 7.307a.978.978 0 01-.965-.979v-2.42a.965.965 0 011.93 0v2.42a.964.964 0 01-.965.979zM19.743 13.047a.978.978 0 100-1.956.978.978 0 000 1.956zM19.743 10.151a.978.978 0 100-1.956.978.978 0 000 1.956zM19.743 2.068a.978.978 0 100-1.956.978.978 0 000 1.956z"/><path d="M11.995 15.917a.978.978 0 01-.965-.965v-2.459a.978.978 0 011.943 0v2.433a.976.976 0 01-.978.991zM11.995 18.762a.978.978 0 100-1.956.978.978 0 000 1.956zM11.995 10.64a.978.978 0 100-1.956.978.978 0 000 1.956zM11.995 7.783a.978.978 0 100-1.956.978.978 0 000 1.956z"/><path d="M15.856 10.177a.978.978 0 01-.965-.965v-2.42a.977.977 0 011.702-.763.979.979 0 01.241.763v2.42a.978.978 0 01-.978.965zM15.869 4.913a.978.978 0 100-1.956.978.978 0 000 1.956zM15.869 15.853a.978.978 0 100-1.956.978.978 0 000 1.956zM15.869 12.996a.978.978 0 100-1.956.978.978 0 000 1.956z"/><path d="M8.121 15.853a.978.978 0 100-1.956.978.978 0 000 1.956zM8.121 7.783a.978.978 0 100-1.956.978.978 0 000 1.956zM8.121 4.913a.978.978 0 100-1.957.978.978 0 000 1.957zM8.134 12.996a.978.978 0 01-.978-.94V9.611a.965.965 0 011.93 0v2.445a.966.966 0 01-.952.94z"/></symbol><symbol id="i-presidio" viewBox="0 0 3072 3072"><defs><linearGradient id="pr-g" x1="633.76" y1="116.43" x2="2430.57" y2="2962.73" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#40b5f2"/><stop offset=".17" stop-color="#41b0f2"/><stop offset="1" stop-color="#943ee7"/></linearGradient></defs><g><g><g><path fill="#2e1346" d="M2322,0c230.97,5.68,455.87,130.69,595.3,316.64,95.16,126.91,153,286.47,154.7,440.86v1593c-5.57,209.23-112.58,411.43-274.58,545.73-125.96,104.42-289.6,173.3-451.42,175.77H724.5c-232.3-5.89-458.51-138.19-591.67-330.22C52.9,2626.53,2.02,2485.84,0,2347.5L.26,756.27c.91-119.87,36.37-240.34,93.78-345.15,70.56-128.8,178.64-237.83,306.36-310.55C505.42,40.79,626,1.98,747.25.14l1574.75-.14Z"/><path fill="url(#pr-g)" d="M774.71,127.61c498.95-1.42,1018.81-1.43,1517.9,0,55.92,0,112.27,12.43,165.49,28.96,99.05,30.76,188.7,83.65,265.05,153.24,27.16,24.75,51.03,51.73,74.46,80.4,99.88,122.22,152.84,280.65,152.84,439.59l.07,1472.07c-6.19,102.12-31.08,200.22-80.35,289.45-27.01,52.75-62.83,99.57-102.64,142.98l-24.26,24.17c-45.09,44.93-97.33,81.47-153.78,111.57-92.83,49.51-195.01,76.41-300.8,80.43l-1490.4-.04c-58.13,0-116.2-8.55-171.76-23.63-110.72-30.04-211.87-86.69-294.73-165.58-52.94-50.4-97.77-108-131.76-172.69-29.63-56.39-51.74-114.59-64.34-177.25-8.88-44.19-15.53-88.89-15.55-134.62l-.35-938.57-.14-481.34c-.02-54.84,3.3-107.87,13.46-161.51,24.56-129.75,85.78-250.57,176.3-346.79,85.72-91.12,193.42-158.84,313.39-194.87,48.88-14.68,100.66-25.99,151.87-25.99Z"/><g><path fill="#529aed" d="M2292.61,127.62H774.71c-.12-1.02.27-1.63,2.72-1.63h1511.14c2.45,0,2.88.61,4.04,1.63Z"/><g><g><circle fill="#492581" cx="2441.87" cy="715" r="187.73"/><circle fill="#4a2480" cx="2651" cy="1112.66" r="122.85"/></g><g><path fill="#fefefe" d="M754.08,683.08c-34.97,35.4-64.34,73.5-91.03,114.82-10.06,15.57-20.12,29.34-33.55,41.35-40.23,35.99-96.24,43.01-143.66,17.41-23.18-12.51-40.9-29.92-52.85-53.73-17.34-34.54-19.86-73.99-3.51-109.7,14.66-32.03,31.73-61.55,51.61-90.66,22.84-33.44,46.37-64.43,73.93-94.09l52.53-52.54c56.45-51.07,118.43-94.81,185.9-130.4,80.51-42.47,180.49-76.54,271.58-79.5,25.04-.81,49.62,4.12,70.7,17.72,41.13,26.52,58.99,75.98,45.74,123.38-7.94,28.41-27.31,51.43-52.39,66.87-9.07,5.58-18.49,11.17-28.22,14.46l-25.49,8.61c-30.17,10.19-58.95,22.07-87.38,36.87-19.06,9.92-37.24,18.61-55.86,29.6-52.32,30.89-118.9,79.64-161.08,122.35l-16.98,17.19Z"/><circle fill="#fefefe" cx="398.2" cy="1098.17" r="115.18"/></g></g><g><path fill="#2e1348" d="M1809.79,2663.18c-147.91,36.06-308.26,32.47-454.33-10.65-192.93-56.94-341.72-164.54-460.45-325.21l-5.97-8.07c-92.8-134.55-141.09-284.53-144.64-448.72-.9-41.6,2.69-81.47,7.76-122.42l1.42-16.97,3.31-16.28c1.2-5.91,3.96-11.82,1.88-18.13-1.54-4.66-5.72-3.38-9.11-4.46l-15.9-5.08c-14.92-4.76-30.15-9.1-41.45-19.64-19.1-17.81-26.95-40.95-25.24-66.86.6-9.12,3.94-18.25,8.54-26.77,17.5-32.45,54.31-46.09,89.97-36.84,105.05,27.26,209.6,52.44,316.34,71.78l9.31,1.69c153.74,29.88,308.84,51.44,465.18,67.19,165.44,16.67,330.75,27.12,496.79,30.91l127.95.09c86.1.06,170.49-5.47,256.11-12.93,27.39-2.39,52.68,4.93,69.93,25.14,17.45,20.45,22.9,48.31,14.1,74.31-10.05,29.67-35.75,49.9-67.09,51.61-1.46.08-2.13,1.03-2.11,2.72,1.26,124.79-23.63,246.62-78.31,359.4-42.51,87.68-100.06,167.08-169.27,235.08l-22.77,21.36c-39.9,37.44-84.09,69.55-131.29,97.97-75.15,45.25-155.24,78.95-240.64,99.77Z"/><path fill="#fefefe" d="M2304.38,1858.51c4.22,203.01-86.28,389.2-239.54,519.77-72.51,61.77-155.92,107.73-246.99,135.74-97.62,30.02-199.68,39.08-301.3,26.85-79.66-9.59-156.67-30.37-229.03-65.02-71.65-34.32-137.67-79.68-194.35-135.49-53.48-52.66-96.79-114.34-131.11-180.76-30.1-62.16-51.14-126.7-61.67-195.01-11.46-78.33-9.67-156.82,6.32-235.36,92.83,19.99,185.35,38.49,279.73,54.05-27.58,156.72,23.74,305.18,133.73,417.1,42.02,42.15,90.86,76.15,145.39,100.63,124.62,55.95,268.93,57.15,394.37,2.94,77.35-33.43,143.45-86.8,194.35-153.61,44.46-58.4,75.2-125.13,89.26-197.15,5.74-30.88,8.73-60.44,7.51-91.07l153.33-3.58Z"/><circle fill="#fefefe" cx="1926.38" cy="1946.7" r="95.36"/></g></g></g></g></g></symbol><symbol id="i-neo4j" viewBox="0 0 24 24"><path d="M9.629 13.227c-.593 0-1.139.2-1.58.533l-2.892-1.976a2.61 2.61 0 0 0 .101-.711 2.633 2.633 0 0 0-2.629-2.629A2.632 2.632 0 0 0 0 11.073a2.632 2.632 0 0 0 2.629 2.629c.593 0 1.139-.2 1.579-.533L7.1 15.145c-.063.226-.1.465-.1.711 0 .247.037.484.1.711l-2.892 1.976a2.608 2.608 0 0 0-1.579-.533A2.632 2.632 0 0 0 0 20.639a2.632 2.632 0 0 0 2.629 2.629 2.632 2.632 0 0 0 2.629-2.629c0-.247-.037-.485-.101-.711l2.892-1.976c.441.333.987.533 1.58.533a2.633 2.633 0 0 0 2.629-2.629c0-1.45-1.18-2.629-2.629-2.629ZM16.112.732c-4.72 0-7.888 2.748-7.888 8.082v3.802a3.525 3.525 0 0 1 3.071.008v-3.81c0-3.459 1.907-5.237 4.817-5.237s4.817 1.778 4.817 5.237v8.309H24V8.814C24 3.448 20.832.732 16.112.732Z"/></symbol><symbol id="i-openai" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol><symbol id="i-googlegemini" viewBox="0 0 24 24"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></symbol><symbol id="i-googlebigquery" viewBox="0 0 24 24"><path d="M5.676 10.595h2.052v5.244a5.892 5.892 0 0 1-2.052-2.088v-3.156zm18.179 10.836a.504.504 0 0 1 0 .708l-1.716 1.716a.504.504 0 0 1-.708 0l-4.248-4.248a.206.206 0 0 1-.007-.007c-.02-.02-.028-.045-.043-.066a10.736 10.736 0 0 1-6.334 2.065C4.835 21.599 0 16.764 0 10.799S4.835 0 10.8 0s10.799 4.835 10.799 10.8c0 2.369-.772 4.553-2.066 6.333.025.017.052.028.074.05l4.248 4.248zm-5.028-10.632a8.015 8.015 0 1 0-8.028 8.028h.024a8.016 8.016 0 0 0 8.004-8.028zm-4.86 4.98a6.002 6.002 0 0 0 2.04-2.184v-1.764h-2.04v3.948zm-4.5.948c.442.057.887.08 1.332.072.4.025.8.025 1.2 0V7.692H9.468v9.035z"/></symbol><symbol id="i-python" viewBox="0 0 24 24"><path d="M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088"/></symbol><symbol id="i-fastapi" viewBox="0 0 24 24"><path d="M12 .0387C5.3729.0384.0003 5.3931 0 11.9988c-.001 6.6066 5.372 11.9628 12 11.9625 6.628.0003 12.001-5.3559 12-11.9625-.0003-6.6057-5.3729-11.9604-12-11.96m-.829 5.4153h7.55l-7.5805 5.3284h5.1828L5.279 18.5436q2.9466-6.5444 5.892-13.0896"/></symbol><symbol id="i-kubernetes" viewBox="0 0 24 24"><path d="M10.204 14.35l.007.01-.999 2.413a5.171 5.171 0 0 1-2.075-2.597l2.578-.437.004.005a.44.44 0 0 1 .484.606zm-.833-2.129a.44.44 0 0 0 .173-.756l.002-.011L7.585 9.7a5.143 5.143 0 0 0-.73 3.255l2.514-.725.002-.009zm1.145-1.98a.44.44 0 0 0 .699-.337l.01-.005.15-2.62a5.144 5.144 0 0 0-3.01 1.442l2.147 1.523.004-.002zm.76 2.75l.723.349.722-.347.18-.78-.5-.623h-.804l-.5.623.179.779zm1.5-3.095a.44.44 0 0 0 .7.336l.008.003 2.134-1.513a5.188 5.188 0 0 0-2.992-1.442l.148 2.615.002.001zm10.876 5.97l-5.773 7.181a1.6 1.6 0 0 1-1.248.594l-9.261.003a1.6 1.6 0 0 1-1.247-.596l-5.776-7.18a1.583 1.583 0 0 1-.307-1.34L2.1 5.573c.108-.47.425-.864.863-1.073L11.305.513a1.606 1.606 0 0 1 1.385 0l8.345 3.985c.438.209.755.604.863 1.073l2.062 8.955c.108.47-.005.963-.308 1.34zm-3.289-2.057c-.042-.01-.103-.026-.145-.034-.174-.033-.315-.025-.479-.038-.35-.037-.638-.067-.895-.148-.105-.04-.18-.165-.216-.216l-.201-.059a6.45 6.45 0 0 0-.105-2.332 6.465 6.465 0 0 0-.936-2.163c.052-.047.15-.133.177-.159.008-.09.001-.183.094-.282.197-.185.444-.338.743-.522.142-.084.273-.137.415-.242.032-.024.076-.062.11-.089.24-.191.295-.52.123-.736-.172-.216-.506-.236-.745-.045-.034.027-.08.062-.111.088-.134.116-.217.23-.33.35-.246.25-.45.458-.673.609-.097.056-.239.037-.303.033l-.19.135a6.545 6.545 0 0 0-4.146-2.003l-.012-.223c-.065-.062-.143-.115-.163-.25-.022-.268.015-.557.057-.905.023-.163.061-.298.068-.475.001-.04-.001-.099-.001-.142 0-.306-.224-.555-.5-.555-.275 0-.499.249-.499.555l.001.014c0 .041-.002.092 0 .128.006.177.044.312.067.475.042.348.078.637.056.906a.545.545 0 0 1-.162.258l-.012.211a6.424 6.424 0 0 0-4.166 2.003 8.373 8.373 0 0 1-.18-.128c-.09.012-.18.04-.297-.029-.223-.15-.427-.358-.673-.608-.113-.12-.195-.234-.329-.349-.03-.026-.077-.062-.111-.088a.594.594 0 0 0-.348-.132.481.481 0 0 0-.398.176c-.172.216-.117.546.123.737l.007.005.104.083c.142.105.272.159.414.242.299.185.546.338.743.522.076.082.09.226.1.288l.16.143a6.462 6.462 0 0 0-1.02 4.506l-.208.06c-.055.072-.133.184-.215.217-.257.081-.546.11-.895.147-.164.014-.305.006-.48.039-.037.007-.09.02-.133.03l-.004.002-.007.002c-.295.071-.484.342-.423.608.061.267.349.429.645.365l.007-.001.01-.003.129-.029c.17-.046.294-.113.448-.172.33-.118.604-.217.87-.256.112-.009.23.069.288.101l.217-.037a6.5 6.5 0 0 0 2.88 3.596l-.09.218c.033.084.069.199.044.282-.097.252-.263.517-.452.813-.091.136-.185.242-.268.399-.02.037-.045.095-.064.134-.128.275-.034.591.213.71.248.12.556-.007.69-.282v-.002c.02-.039.046-.09.062-.127.07-.162.094-.301.144-.458.132-.332.205-.68.387-.897.05-.06.13-.082.215-.105l.113-.205a6.453 6.453 0 0 0 4.609.012l.106.192c.086.028.18.042.256.155.136.232.229.507.342.84.05.156.074.295.145.457.016.037.043.09.062.129.133.276.442.402.69.282.247-.118.341-.435.213-.71-.02-.039-.045-.096-.065-.134-.083-.156-.177-.261-.268-.398-.19-.296-.346-.541-.443-.793-.04-.13.007-.21.038-.294-.018-.022-.059-.144-.083-.202a6.499 6.499 0 0 0 2.88-3.622c.064.01.176.03.213.038.075-.05.144-.114.28-.104.266.039.54.138.87.256.154.06.277.128.448.173.036.01.088.019.13.028l.009.003.007.001c.297.064.584-.098.645-.365.06-.266-.128-.537-.423-.608zM16.4 9.701l-1.95 1.746v.005a.44.44 0 0 0 .173.757l.003.01 2.526.728a5.199 5.199 0 0 0-.108-1.674A5.208 5.208 0 0 0 16.4 9.7zm-4.013 5.325a.437.437 0 0 0-.404-.232.44.44 0 0 0-.372.233h-.002l-1.268 2.292a5.164 5.164 0 0 0 3.326.003l-1.27-2.296h-.01zm1.888-1.293a.44.44 0 0 0-.27.036.44.44 0 0 0-.214.572l-.003.004 1.01 2.438a5.15 5.15 0 0 0 2.081-2.615l-2.6-.44-.004.005z"/></symbol><symbol id="i-docker" viewBox="0 0 24 24"><path d="M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z"/></symbol><symbol id="i-googlecloud" viewBox="0 0 24 24"><path d="M12.19 2.38a9.344 9.344 0 0 0-9.234 6.893c.053-.02-.055.013 0 0-3.875 2.551-3.922 8.11-.247 10.941l.006-.007-.007.03a6.717 6.717 0 0 0 4.077 1.356h5.173l.03.03h5.192c6.687.053 9.376-8.605 3.835-12.35a9.365 9.365 0 0 0-2.821-4.552l-.043.043.006-.05A9.344 9.344 0 0 0 12.19 2.38zm-.358 4.146c1.244-.04 2.518.368 3.486 1.15a5.186 5.186 0 0 1 1.862 4.078v.518c3.53-.07 3.53 5.262 0 5.193h-5.193l-.008.009v-.04H6.785a2.59 2.59 0 0 1-1.067-.23h.001a2.597 2.597 0 1 1 3.437-3.437l3.013-3.012A6.747 6.747 0 0 0 8.11 8.24c.018-.01.04-.026.054-.023a5.186 5.186 0 0 1 3.67-1.69z"/></symbol><symbol id="i-qdrant" viewBox="0 0 24 24"><path d="m12 16.5 3.897-2.25v-4.5L12 7.5 8.103 9.75v4.5zM1.607 18 12 24l3.897-2.25v-4.5L12 19.5l-6.495-3.75v-7.5L12 4.5l6.495 3.75v15L22.393 21V6L12 0 1.607 6Z"/></symbol></svg>
+
+<header class="bar">
+  <site-slot name="site-path"></site-slot>
+  <site-theme-picker hide-label></site-theme-picker>
+</header>
 
 <main>
 
-  <header class="plate" id="about">
-    <div class="topline">
-      <site-slot name="site-path"></site-slot>
-      <site-theme-picker hide-label></site-theme-picker>
-    </div>
-
-    <p class="statusbar">
-      <a class="status" href="#contact">
-        <span class="dot" aria-hidden="true"></span>Open to senior AI engineering roles
-      </a>
-      <site-theme-picker></site-theme-picker>
-    </p>
-
-    <h1>I build AI systems that hold up in production: retrieval, tool-calling agents, guardrails, and the <em>maps</em> that make them legible.</h1>
-
-    <p class="byline">
-      <span class="bname">Akshay Prabhakant</span>
-      <span>Founding Product Engineer, RunWhen</span>
-      <span>Pune, India</span>
-    </p>
-
-    <nav class="contents" aria-label="Contents">
-      <ul>
-        <li><a href="#work">Work</a></li>
-        <li><a href="#research">Research</a></li>
-        <li><a href="#experience">Experience</a></li>
-        <li><a href="#contact">Contact</a></li>
-      </ul>
-    </nav>
-
-    <p class="standfirst">Founding product engineer at RunWhen, building production retrieval, tool-calling agents, and the guardrails and evaluation that keep them honest. Before that, four years building ML systems in logistics — including an ETA model that moved on-time shipments from <span class="fig">83%</span> to <span class="fig">92%</span>.</p>
-
-    <p class="thesis">All of it is the same problem in different clothes — you cannot fix a system you cannot see — which is why half of what I make ends up as a navigable map of something too large to hold in your head.</p>
-
-    <dl class="record">
-      <div>
-        <dt>Currently</dt>
-        <dd>Production RAG over a Neo4j vector store — hybrid dense + BM25 fused with reciprocal rank fusion — a single tool-calling agent on Google ADK, and multi-provider LLM routing through a LiteLLM proxy</dd>
-      </div>
-      <div>
-        <dt>Research</dt>
-        <dd><span class="fig">Three</span> papers in computational biophysics, <span class="fig">14</span> citations</dd>
-      </div>
-      <div>
-        <dt>Education</dt>
-        <dd>IIIT Hyderabad — B.Tech Computer Science; MS by Research, Computational Sciences</dd>
-      </div>
-      <div>
-        <dt>Toolkit</dt>
-        <dd>Python · Google ADK · LiteLLM · RAG and hybrid retrieval · Neo4j · Qdrant · Presidio guardrails · FastAPI · Kubernetes · Docker · GCP</dd>
-      </div>
-    </dl>
-  </header>
-
-  <section id="work">
-    <div class="shead"><span class="num">01</span><h2>Work</h2></div>
-    <ul class="work-grid">
-      <li>
-        <a class="card work-card" href="https://github.com/My-DSH-plugins" target="_blank" rel="noopener">
-          <span class="card-light" aria-hidden="true"></span>
-          <span class="idx">01</span>
-          <span class="work-main">
-            <h3>DSH Plugin Collection</h3>
-            <span class="desc">Thirteen plugins for DeepSeek Harness — a context lens, a command palette, appearance control, input history, remote access from a phone. Each one closes a seam the harness left open.</span>
-            <span class="foot">
-              <span class="fig">13</span> plugins
-              <span class="dot"></span><span class="state">live</span>
-              <span class="dot"></span>github ↗
-            </span>
-          </span>
-        </a>
-      </li>
-      <li>
-        <a class="card work-card" href="https://github.com/akshayDev17/akshay-mcp-youtube" target="_blank" rel="noopener">
-          <span class="card-light" aria-hidden="true"></span>
-          <span class="idx">02</span>
-          <span class="work-main">
-            <h3>MCP YouTube Extract</h3>
-            <span class="desc">A Model Context Protocol (MCP) server for YouTube clip information extraction.</span>
-            <span class="foot">
-              python
-              <span class="dot"></span>mcp
-              <span class="dot"></span>github ↗
-            </span>
-          </span>
-        </a>
-      </li>
+  <nav class="secnav" id="secnav" aria-label="On this page">
+    <ul>
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="#research">Research</a></li>
+      
+      <li><a href="#projects">Projects</a></li>
     </ul>
+    <a class="sec-mail" href="mailto:akshayprabhakant@gmail.com" aria-label="Email akshayprabhakant@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span>akshayprabhakant@gmail.com</span></a>
+  </nav>
+
+  <section class="hero" id="top" aria-labelledby="h1">
+    <div class="room">
+      <video id="room-video" muted loop playsinline autoplay preload="auto" width="960" height="540" aria-label="Classical ML, a graph made in Graph Notes: cards of notes joined by links and grouped into coloured clusters, a slow pan, shown behind the card."></video>
+      <script>(function(){var v=document.getElementById('room-video'),t=document.documentElement.getAttribute('data-theme')==='classic-light'?'light':'dark';v.poster='img/hero/graph-'+t+'.jpg';if(matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.preload='none';}else v.src='img/hero/graph-'+t+'.mp4';})();</script>
+      <noscript><img src="img/hero/graph-dark.jpg" width="960" height="540" alt="Classical ML, a graph made in Graph Notes: cards of notes joined by links and grouped into coloured clusters, shown behind the card."></noscript>
+    </div>
+    <div class="card">
+      <h1 id="h1" class="rv" style="--d:0">Akshay Prabhakant, AI engineer</h1>
+      <p class="facts rv" style="--d:1">Founding product engineer at RunWhen, in Pune. Open to senior AI engineering roles.</p>
+      <p class="lede rv" style="--d:2">I build retrieval, tool-calling agents and guardrails that hold up in production, and the maps that make them legible.</p>
+      <div class="card-foot rv" style="--d:3">
+        <a class="btn" href="mailto:akshayprabhakant@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>Email me</a>
+        <ul class="ln-row">
+          <li><a class="ln" href="https://akshayprabhakant.com/AkshayPrabhakant_July2026_AIEngineer.pdf" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8M10 9H8"/></svg>Résumé</a></li>
+          <li><a class="ln" href="https://www.linkedin.com/in/akshay-prabhakant-438816190"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>LinkedIn</a></li>
+          <li><a class="ln" href="https://github.com/akshayDev17"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>GitHub</a></li>
+          <li><a class="ln" href="https://www.npmjs.com/~akshaydev17" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="1"/><path d="M7 15.5v-7h5v7M12 8.5v5"/></svg>npm</a></li>
+        </ul>
+      </div>
+      <p class="credit small rv" style="--d:4">Classical ML, a graph made in Graph Notes.</p>
+    </div>
   </section>
 
-  <section id="research">
-    <div class="shead"><span class="num">02</span><h2>Research</h2>
-      <span class="note"><a href="https://scholar.google.com/citations?user=aqYhHO4AAAAJ">Google Scholar →</a></span>
+<section class="exp" id="experience" aria-labelledby="exp-h">
+    <div class="exp-head grid">
+      <h2 id="exp-h" class="rv">Experience</h2>
+      <p class="exp-lead rv" style="--d:1">Founding product engineer at RunWhen, building production retrieval, tool-calling agents, and the guardrails and evaluation that keep them honest. Before that, four years building ML systems in logistics, including an ETA model that moved on-time shipments from <span style="font-variant-numeric:tabular-nums">83%</span> to <span style="font-variant-numeric:tabular-nums">92%</span>.</p>
     </div>
-
-    <div class="stats">
-      <div><span class="v">14</span><span class="k">Citations</span></div>
-      <div><span class="v">2</span><span class="k">h-index</span></div>
-      <div><span class="v">3</span><span class="k">Papers</span></div>
-    </div>
-
-    <ol class="bib">
-
-      <li class="card">
-        <span class="card-light" aria-hidden="true"></span>
-        <div class="bib-main">
-          <span class="bib-journal">
-            <a class="jname" href="https://academic.oup.com/nar" target="_blank" rel="noopener">Nucleic Acids Research</a>
-            <span class="chip">Q1</span>
-            <span class="chip if">IF 15.0</span>
-          </span>
-          <h3><a class="stretch" href="https://doi.org/10.1093/nar/gkad730" target="_blank" rel="noopener">Mapping the recognition pathway of cyclobutane pyrimidine dimer in DNA by Rad4/XPC</a></h3>
-          <span class="bib-authors">N Jakhar, <b>A Prabhakant</b>, M Krishnan</span>
-          <span class="bib-cite">51(19) 10132–10146 · 2023</span>
-          <span class="lrow bib-links">
-            <span class="cite"><b class="fig">3</b> citations</span>
-            <span class="vr"></span>
-            <a href="https://doi.org/10.1093/nar/gkad730" target="_blank" rel="noopener">DOI ↗</a>
-            <a href="https://pubmed.ncbi.nlm.nih.gov/37757853/" target="_blank" rel="noopener">PubMed ↗</a>
-          </span>
-        </div>
-        <p class="bib-abstract"><span class="lead">Rad4/XPC is a damage sensing protein that recognizes and repairs CPD lesions with high fidelity.</span> However, the molecular mechanism of how Rad4/XPC interrogates CPD lesions remains elusive. Emerging viewpoints indicate that the association of Rad4/XPC with DNA, the insertion of a lesion-sensing β-hairpin into the lesion site and the flipping of CPD's partner bases are essential for damage recognition.</p>
-      </li>
-
-      <li class="card">
-        <span class="card-light" aria-hidden="true"></span>
-        <div class="bib-main">
-          <span class="bib-journal">
-            <a class="jname" href="https://pubs.acs.org/journal/jcisd8" target="_blank" rel="noopener">Journal of Chemical Information and Modeling</a>
-            <span class="chip">Q1</span>
-            <span class="chip if">IF 6.4</span>
-          </span>
-          <h3><a class="stretch" href="https://doi.org/10.1021/acs.jcim.1c01344" target="_blank" rel="noopener">Response of Terahertz Protein Vibrations to Ligand Binding: Calmodulin–Peptide Complexes as a Case Study</a></h3>
-          <span class="bib-authors">B Varvdekar, <b>A Prabhakant</b>, M Krishnan</span>
-          <span class="bib-cite">62(7) 1669–1679 · 2022</span>
-          <span class="lrow bib-links">
-            <span class="cite"><b class="fig">9</b> citations</span>
-            <span class="vr"></span>
-            <a href="https://doi.org/10.1021/acs.jcim.1c01344" target="_blank" rel="noopener">DOI ↗</a>
-            <a href="https://pubmed.ncbi.nlm.nih.gov/35312312/" target="_blank" rel="noopener">PubMed ↗</a>
-          </span>
-        </div>
-        <p class="bib-abstract"><span class="lead">Ligand binding alters the nature and distribution of collective terahertz protein vibrations.</span> The ligand-induced changes in these vibrations contribute to the binding entropy and to the overall thermodynamic stability of the resultant protein–ligand complexes. The study examines the low-frequency response of calcium-loaded calmodulin to five different ligands, with and without water, using normal-mode analysis and molecular dynamics.</p>
-      </li>
-
-      <li class="card">
-        <span class="card-light" aria-hidden="true"></span>
-        <div class="bib-main">
-          <span class="bib-journal">
-            <a class="jname" href="https://pubs.acs.org/journal/jcisd8" target="_blank" rel="noopener">Journal of Chemical Information and Modeling</a>
-            <span class="chip">Q1</span>
-            <span class="chip if">IF 6.4</span>
-          </span>
-          <h3><a class="stretch" href="https://doi.org/10.1021/acs.jcim.0c00617" target="_blank" rel="noopener">Allosteric Response of DNA Recognition Helices of Catabolite Activator Protein to cAMP and DNA Binding</a></h3>
-          <span class="bib-authors"><b>A Prabhakant</b>, A Panigrahi, M Krishnan</span>
-          <span class="bib-cite">60(12) 6366–6376 · 2020</span>
-          <span class="lrow bib-links">
-            <span class="cite"><b class="fig">2</b> citations</span>
-            <span class="vr"></span>
-            <a href="https://doi.org/10.1021/acs.jcim.0c00617" target="_blank" rel="noopener">DOI ↗</a>
-            <a href="https://pubmed.ncbi.nlm.nih.gov/33108170/" target="_blank" rel="noopener">PubMed ↗</a>
-          </span>
-        </div>
-        <p class="bib-abstract"><span class="lead">Binding of cAMP to CAP triggers allosteric communication between its cAMP binding domains and DNA binding domains.</span> That communication entails repositioning the DNA recognition helices in the DNA binding domain to dock favourably to the target DNA. The study uses molecular dynamics and umbrella sampling to map the allosteric pathways involved.</p>
-      </li>
-
-    </ol>
-  </section>
-
-  <section id="experience">
-    <div class="shead"><span class="num">03</span><h2>Experience</h2></div>
     <ol class="jobs">
-
-      <li class="card job">
-        <div class="job-meta">
-          <h3>RunWhen</h3>
-          <span class="range">Jul 2025 — Present</span>
-          <p class="loc">Pune, India</p>
-          <p class="chips">
-            <span class="chip">RAG</span><span class="chip">Google ADK</span>
-            <span class="chip">LiteLLM</span><span class="chip">Neo4j</span>
-            <span class="chip">Presidio</span><span class="chip">hybrid search</span>
-          </p>
-        </div>
-        <div class="job-body">
-          <div>
-            <h4><span class="t">Founding Product Engineer</span></h4>
-            <ul>
-              <li>Built a production RAG retrieval service over a Neo4j vector store — OpenAI text-embedding-3-small embeddings, hybrid dense + BM25 retrieval fused with reciprocal rank fusion, and sentence-level chunking.</li>
-              <li>Architected a conversational agent on Google ADK that exposes the workspace as a virtual filesystem tool interface (ls, cat, grep, search over a Neo4j-backed graph), replacing a prior 8-sub-agent, 74-tool design with a single tool-calling agent.</li>
-              <li>Built multi-provider LLM orchestration through a LiteLLM proxy spanning Gemini, GPT-4.1 and OpenAI, with workspace-scoped model routing, Vault-backed credentials and per-turn token accounting.</li>
-              <li>Built the guardrails and the evaluation around them: a fail-closed PII and secret scrubber, and a custom ADK agent-eval harness with rubric-based LLM-judge scoring and a user simulator for multi-turn regression checks.</li>
-            </ul>
-          </div>
+      <li class="job">
+        <p class="row grid rv"><span class="a">RunWhen</span><span class="b">Founding Product Engineer</span><span class="c">Pune</span><span class="d">Jul 2025 – present</span></p>
+        <ul class="did">
+          <li class="rv"><p>Built a production RAG retrieval service over a Neo4j vector store: OpenAI text-embedding-3-small embeddings, hybrid dense + BM25 retrieval fused with reciprocal rank fusion, and sentence-level chunking.</p></li>
+          <li class="rv" style="--d:1"><p>Architected a conversational agent on Google ADK that exposes the workspace as a virtual filesystem tool interface (ls, cat, grep, search over a Neo4j-backed graph), replacing a prior 8-sub-agent, 74-tool design with a single tool-calling agent.</p></li>
+          <li class="rv" style="--d:2"><p>Built multi-provider LLM orchestration through a LiteLLM proxy spanning Gemini, GPT-4.1 and OpenAI, with workspace-scoped model routing, Vault-backed credentials and per-turn token accounting.</p></li>
+          <li class="rv" style="--d:3"><p>Built the guardrails and the evaluation around them: a fail-closed PII and secret scrubber, and a custom ADK agent-eval harness with rubric-based LLM-judge scoring and a user simulator for multi-turn regression checks.</p></li>
+        </ul>
+        <div class="proofcol rv" style="--d:1">
+          <div class="stack"><p class="lab small">Built with</p><ul class="chips"><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-neo4j"/></svg>Neo4j</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-openai"/></svg>OpenAI</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-googlegemini"/></svg>Gemini</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-openai"/></svg>GPT-4.1</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-adk"/></svg>Google ADK</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-litellm"/></svg>LiteLLM</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-presidio"/></svg>Presidio</li><li class="chip">Vault</li><li class="chip">RAG</li><li class="chip">Hybrid search</li></ul></div>
+          <figure class="proof" aria-label="Agent design, before and after">
+            <p class="big">8 <small>→</small> 1</p>
+            <div class="dia ag">
+              <div class="ln2"><p class="small muted">Before: 8 sub-agents, 74 tools</p><ul class="sq" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ul><div class="tl" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+              <div class="ln2"><p class="small muted">After: a single tool-calling agent</p><div class="one"><i aria-hidden="true"></i><code>ls · cat · grep · search</code></div></div>
+            </div>
+            <figcaption class="cap small">Sub-agents, now one agent</figcaption>
+          </figure>
         </div>
       </li>
-
-      <li class="card job">
-        <div class="job-meta">
-          <h3>XPO Logistics</h3>
-          <span class="range">Jul 2021 — Mar 2025</span>
-          <p class="loc">Pune, India</p>
-          <p class="chips">
-            <span class="chip">Gemini</span><span class="chip">RAG</span>
-            <span class="chip">document extraction</span><span class="chip">random forests</span>
-            <span class="chip">A/B testing</span><span class="chip">BigQuery</span>
-          </p>
-        </div>
-        <div class="job-body">
-          <div class="ladder">
-            <div class="rung" data-current="true">
-              <h4><span class="t">Data Scientist 2</span> <span class="d">· Jul 2022 – Mar 2025</span></h4>
-              <ul>
-                <li>Built a Gemini-flash RAG chatbot over XPO's external help centre, then extended the same retrieval approach to pricing-agreement PDFs with heterogeneous layouts at 88% accuracy.</li>
-                <li>Built an end-to-end shipment ETA pipeline on random-forest regressors: 90% day-to-delivery accuracy against 84% before, lifting on-time shipments from 83–87% to 88–92%.</li>
-                <li>Validated the rollout the hard way — a matched 12-site UAT cohort across four states on hourly throughput, trailers and workforce, then a two-proportion z-test before full deployment.</li>
-                <li>Quantified price elasticity and a willingness-to-pay index in BigQuery and DataStudio, driving a 9% volume increase and 7% revenue lift.</li>
-              </ul>
+      <li class="job">
+        <p class="row grid rv"><span class="a">XPO Logistics</span><span class="b">Data Scientist 2</span><span class="c">Pune</span><span class="d">Jul 2022 – Mar 2025</span></p>
+        <ul class="did">
+          <li class="rv"><p>Built a Gemini-flash RAG chatbot over XPO’s external help centre, then extended the same retrieval approach to pricing-agreement PDFs with heterogeneous layouts at 88% accuracy.</p></li>
+          <li class="rv" style="--d:1"><p>Built an end-to-end shipment ETA pipeline on random-forest regressors: 90% <button type="button" class="term" data-tip="d2d" aria-expanded="false">days-to-delivery</button> accuracy against 84% before, lifting on-time shipments from 83–87% to 88–92%.</p></li>
+          <li class="rv" style="--d:2"><p>Validated the rollout the hard way: a matched 12-site UAT cohort across four states on hourly throughput, trailers and workforce, then a two-proportion z-test before full deployment.</p></li>
+          <li class="rv" style="--d:3"><p>Quantified price elasticity and a willingness-to-pay index in BigQuery and DataStudio, driving a 9% volume increase and 7% revenue lift.</p></li>
+        </ul>
+        <div class="proofcol rv" style="--d:1">
+          <div class="stack"><p class="lab small">Built with</p><ul class="chips"><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-googlegemini"/></svg>Gemini</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-googlebigquery"/></svg>BigQuery</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-vertexai"/></svg>Vertex AI</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-looker"/></svg>Looker Studio</li><li class="chip">RAG</li><li class="chip">Document extraction</li><li class="chip">Random forests</li><li class="chip">A/B testing</li></ul></div>
+          <figure class="proof" aria-label="Shipment ETA model, before and after">
+            <p class="big">83% <small>→</small> 92%</p>
+            <div class="dia">
+              <p class="dia-h">ETA accuracy</p>
+              <ul class="dkey small"><li><i class="k pre"></i>Grey: before the new model</li><li><i class="k post"></i>Blue: after</li></ul>
+              <div class="mrow">
+                <p class="mlab small">On-time<br>shipments</p>
+                <div class="rg2" role="img" aria-label="On-time shipments: 83 to 87 percent before, 88 to 92 percent after">
+                  <span class="ax"></span>
+                  <span class="rb pre" style="left:20%;width:26.67%"><b>83–87%</b></span><span class="rb post" style="left:53.33%;width:26.67%"><b>88–92%</b></span>
+                </div>
+              </div>
+              <div class="mrow">
+                <p class="mlab small"><button type="button" class="term" data-tip="d2d" aria-expanded="false">Days-to-delivery</button><br>accuracy</p>
+                <div class="rg nl" role="img" aria-label="Days-to-delivery accuracy: 84 percent before, 90 percent after">
+                  <span class="ax"></span><span class="rb"></span>
+                  <span class="pt b" style="left:26.67%"></span><span class="pt a" style="left:66.67%"></span>
+                  <span class="lb up" style="left:26.67%">84%</span><span class="lb up" style="left:66.67%">90%</span>
+                </div>
+              </div>
+              <div class="mrow xrow">
+                <span></span>
+                <div class="xs small" aria-hidden="true"><span style="left:0">80%</span><span style="left:33.33%">85%</span><span style="left:66.67%">90%</span><span style="left:100%">95%</span></div>
+              </div>
             </div>
-            <div class="rung">
-              <h4><span class="t">Data Scientist</span> <span class="d">· Jul 2021 – Jun 2022</span></h4>
-              <ul>
-                <li>Traced the causes of damaged shipments through BigQuery — weight, handling counts, distance, NMFC class, workforce type, in-house versus third-party transport — contributing to a 19% reduction.</li>
-              </ul>
-            </div>
-          </div>
+            <figcaption class="cap small">The ETA model, before and after</figcaption>
+          </figure>
         </div>
       </li>
-
+      <li class="job">
+        <p class="row grid rv"><span class="a">XPO Logistics</span><span class="b">Data Scientist</span><span class="c">Pune</span><span class="d">Jul 2021 – Jun 2022</span></p>
+        <ul class="did">
+          <li class="rv"><p>Traced the causes of damaged shipments through BigQuery (weight, handling counts, distance, NMFC class, workforce type, in-house versus third-party transport), contributing to a 19% reduction.</p></li>
+        </ul>
+        <div class="proofcol rv" style="--d:1">
+          <figure class="proof" aria-label="Damaged shipments, 19 percent reduction">
+            <p class="big">19%</p>
+            <div class="dia"><p class="stat">19%</p></div>
+            <figcaption class="cap keep small">Contributed to a 19% reduction in damaged shipments</figcaption>
+          </figure>
+          <div class="stack"><p class="lab small">Built with</p><ul class="chips"><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-googlebigquery"/></svg>BigQuery</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-vertexai"/></svg>Vertex AI</li></ul></div>
+        </div>
+      </li>
     </ol>
-    <p class="resume-btn"><a href="/AkshayPrabhakant_July2026_AIEngineer.pdf" target="_blank" rel="noopener" class="lrow">View the full résumé ↗</a></p>
+    <div class="tools-row rv"><p class="lab small">Toolkit</p><ul class="chips"><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-python"/></svg>Python</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-adk"/></svg>Google ADK</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-litellm"/></svg>LiteLLM</li><li class="chip">RAG and hybrid retrieval</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-neo4j"/></svg>Neo4j</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-qdrant"/></svg>Qdrant</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-presidio"/></svg>Presidio guardrails</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fastapi"/></svg>FastAPI</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-kubernetes"/></svg>Kubernetes</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-docker"/></svg>Docker</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-googlecloud"/></svg>GCP</li><li class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-vertexai"/></svg>Vertex AI</li></ul></div>
+    <p class="small rv" style="margin-top:20px"><a class="link" href="https://akshayprabhakant.com/AkshayPrabhakant_July2026_AIEngineer.pdf" target="_blank" rel="noopener">View the full résumé</a></p>
   </section>
 
-  <section id="contact">
-    <div class="shead"><span class="num">04</span><h2>Elsewhere</h2></div>
-    <div class="prose">
-      <p>Open to conversations about agent infrastructure, evaluation and data visualisation — and to anyone who wants to argue about the election atlas.</p>
+
+  <section class="fld" id="research" aria-labelledby="research-h">
+    <div class="res-head grid">
+      <div class="t">
+        <h2 id="research-h" class="rv">Research</h2>
+        <p class="fig-line rv" style="--d:1">Three papers in computational biophysics, 14 citations, <span style="white-space:nowrap">h-index 2</span>.</p>
+      </div>
+      <div class="res-edu rv" style="--d:2">
+        <p>Education: IIIT Hyderabad, B.Tech Computer Science; MS by Research, Computational Sciences.</p>
+        <p><a class="link" href="https://scholar.google.com/citations?user=aqYhHO4AAAAJ">Google Scholar</a></p>
+      </div>
     </div>
-    <nav class="links" aria-label="Contact and profiles" style="margin-top:var(--s6)">
-      <a href="mailto:akshayprabhakant@gmail.com">
-        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
-        <span class="lbl">Email</span>
-      </a>
-      <a href="https://github.com/akshayDev17">
-        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></span>
-        <span class="lbl">GitHub</span>
-      </a>
-      <a href="https://www.linkedin.com/in/akshay-prabhakant-438816190">
-        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg></span>
-        <span class="lbl">LinkedIn</span>
-      </a>
-      <a href="https://scholar.google.com/citations?user=aqYhHO4AAAAJ">
-        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span>
-        <span class="lbl">Scholar</span>
-      </a>
-      <a href="/AkshayPrabhakant_July2026_AIEngineer.pdf" target="_blank" rel="noopener" aria-label="Résumé (PDF, opens in a new tab)">
-        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8M10 9H8"/></svg></span>
-        <span class="lbl">CV</span>
-      </a>
-    </nav>
-    <p class="foot">Akshay Prabhakant · Pune, India</p>
+
+    <ol class="papers">
+      <li class="paper rv" style="--d:0">
+        <figure class="rc-pic">
+          <picture class="th-dark"><img src="img/research/rad4-dark.jpg" width="1200" height="800" loading="lazy" alt="Rad4 bound to damaged DNA, drawn as a ribbon from the public structure 2QSG: a large protein with a double helix running along its lower edge."></picture>
+          <picture class="th-light"><img src="img/research/rad4-light.jpg" width="1200" height="800" loading="lazy" alt="Rad4 bound to damaged DNA, drawn as a ribbon from the public structure 2QSG: a large protein with a double helix running along its lower edge."></picture>
+          <figcaption class="small">Rad4 and Rad23 on damaged DNA, from the public structure <a class="link" href="https://www.rcsb.org/structure/2QSG" target="_blank" rel="noopener">PDB 2QSG</a> (Min and Pavletich, 2007), the entry the paper starts its simulations from. Not the paper’s own figure.</figcaption>
+        </figure>
+        <div class="rc-body">
+          <div class="y">2023<span class="small">3 citations</span></div>
+          <div>
+            <p><a class="paper-title" href="https://doi.org/10.1093/nar/gkad730" target="_blank" rel="noopener">Mapping the recognition pathway of cyclobutane pyrimidine dimer in DNA by Rad4/XPC</a></p>
+            <p class="by small">N Jakhar, <b>A Prabhakant</b>, M Krishnan</p>
+            <p class="venue small"><a class="link" href="https://academic.oup.com/nar" target="_blank" rel="noopener">Nucleic Acids Research</a>, Q1, impact factor 15.0. 51(19) 10132–10146.</p>
+            <p class="links small"><a class="link" href="https://doi.org/10.1093/nar/gkad730" target="_blank" rel="noopener">DOI</a><a class="link" href="https://pubmed.ncbi.nlm.nih.gov/37757853/" target="_blank" rel="noopener">PubMed</a></p>
+          </div>
+          <p class="x abs"><span class="lead">Rad4/XPC is a damage sensing protein that recognizes and repairs CPD lesions with high fidelity.</span> However, the molecular mechanism of how Rad4/XPC interrogates CPD lesions remains elusive. Emerging viewpoints indicate that the association of Rad4/XPC with DNA, the insertion of a lesion-sensing β-hairpin into the lesion site and the flipping of CPD’s partner bases are essential for damage recognition.</p>
+        </div>
+      </li>
+      <li class="paper rv" style="--d:1">
+        <figure class="rc-pic">
+          <picture class="th-dark"><img src="img/research/cam-dark.jpg" width="1200" height="800" loading="lazy" alt="Calcium-loaded calmodulin drawn as a ribbon from the public structure 1CLL: two lobes joined by a long helix, four calcium ions shown as spheres."></picture>
+          <picture class="th-light"><img src="img/research/cam-light.jpg" width="1200" height="800" loading="lazy" alt="Calcium-loaded calmodulin drawn as a ribbon from the public structure 1CLL: two lobes joined by a long helix, four calcium ions shown as spheres."></picture>
+          <figcaption class="small">Calcium-loaded calmodulin, from the public structure <a class="link" href="https://www.rcsb.org/structure/1CLL" target="_blank" rel="noopener">PDB 1CLL</a> (Chattopadhyaya et al., 1992). Not the paper’s own figure, and it shows calmodulin alone, not the paper’s peptide complexes.</figcaption>
+        </figure>
+        <div class="rc-body">
+          <div class="y">2022<span class="small">9 citations</span></div>
+          <div>
+            <p><a class="paper-title" href="https://doi.org/10.1021/acs.jcim.1c01344" target="_blank" rel="noopener">Response of Terahertz Protein Vibrations to Ligand Binding: Calmodulin–Peptide Complexes as a Case Study</a></p>
+            <p class="by small">B Varvdekar, <b>A Prabhakant</b>, M Krishnan</p>
+            <p class="venue small"><a class="link" href="https://pubs.acs.org/journal/jcisd8" target="_blank" rel="noopener">Journal of Chemical Information and Modeling</a>, Q1, impact factor 6.4. 62(7) 1669–1679.</p>
+            <p class="links small"><a class="link" href="https://doi.org/10.1021/acs.jcim.1c01344" target="_blank" rel="noopener">DOI</a><a class="link" href="https://pubmed.ncbi.nlm.nih.gov/35312312/" target="_blank" rel="noopener">PubMed</a></p>
+          </div>
+          <p class="x abs"><span class="lead">Ligand binding alters the nature and distribution of collective terahertz protein vibrations.</span> The ligand-induced changes in these vibrations contribute to the binding entropy and to the overall thermodynamic stability of the resultant protein–ligand complexes. The study examines the low-frequency response of calcium-loaded calmodulin to five different ligands, with and without water, using normal-mode analysis and molecular dynamics.</p>
+        </div>
+      </li>
+      <li class="paper rv" style="--d:2">
+        <figure class="rc-pic">
+          <picture class="th-dark"><img src="img/research/cap-dark.jpg" width="1200" height="800" loading="lazy" alt="The catabolite activator protein with cAMP bound to DNA, drawn as a ribbon from the public structure 1J59: a protein dimer with a double helix arching over it."></picture>
+          <picture class="th-light"><img src="img/research/cap-light.jpg" width="1200" height="800" loading="lazy" alt="The catabolite activator protein with cAMP bound to DNA, drawn as a ribbon from the public structure 1J59: a protein dimer with a double helix arching over it."></picture>
+          <figcaption class="small">Catabolite activator protein with cAMP on DNA, from the public structure <a class="link" href="https://www.rcsb.org/structure/1J59" target="_blank" rel="noopener">PDB 1J59</a> (Parkinson et al., 1996). Not the paper’s own figure; the paper compares the unliganded, cAMP-bound and cAMP–DNA-bound states.</figcaption>
+        </figure>
+        <div class="rc-body">
+          <div class="y">2020<span class="small">2 citations</span></div>
+          <div>
+            <p><a class="paper-title" href="https://doi.org/10.1021/acs.jcim.0c00617" target="_blank" rel="noopener">Allosteric Response of DNA Recognition Helices of Catabolite Activator Protein to cAMP and DNA Binding</a></p>
+            <p class="by small"><b>A Prabhakant</b>, A Panigrahi, M Krishnan</p>
+            <p class="venue small"><a class="link" href="https://pubs.acs.org/journal/jcisd8" target="_blank" rel="noopener">Journal of Chemical Information and Modeling</a>, Q1, impact factor 6.4. 60(12) 6366–6376.</p>
+            <p class="links small"><a class="link" href="https://doi.org/10.1021/acs.jcim.0c00617" target="_blank" rel="noopener">DOI</a><a class="link" href="https://pubmed.ncbi.nlm.nih.gov/33108170/" target="_blank" rel="noopener">PubMed</a></p>
+          </div>
+          <p class="x abs"><span class="lead">Binding of cAMP to CAP triggers allosteric communication between its cAMP binding domains and DNA binding domains.</span> That communication entails repositioning the DNA recognition helices in the DNA binding domain to dock favourably to the target DNA. The study uses molecular dynamics and umbrella sampling to map the allosteric pathways involved.</p>
+        </div>
+      </li>
+    </ol>
   </section>
+
+
+  <section class="sec wrap end" id="projects" aria-labelledby="projects-h">
+    <h2 id="projects-h" class="rv">Projects</h2>
+    <ol class="names">
+      <li class="name-row grid">
+        <div class="n"><a class="name rv" href="https://github.com/My-DSH-plugins" target="_blank" rel="noopener">DSH Plugin Collection</a><p class="meta small"><span class="muted">13 plugins, live</span><a class="link" href="https://github.com/My-DSH-plugins" target="_blank" rel="noopener">GitHub</a></p></div>
+        <div class="d rv" style="--d:1"><p>Thirteen plugins for DeepSeek Harness: a context lens, a command palette, appearance control, input history, remote access from a phone. Each one closes a seam the harness left open.</p></div>
+      </li>
+      <li class="name-row grid">
+        <div class="n"><a class="name rv" href="https://github.com/akshayDev17/akshay-mcp-youtube" target="_blank" rel="noopener">MCP YouTube Extract</a><p class="meta small"><span class="muted">Python, MCP</span><a class="link" href="https://github.com/akshayDev17/akshay-mcp-youtube" target="_blank" rel="noopener">GitHub</a></p></div>
+        <div class="d rv" style="--d:1"><p>A Model Context Protocol (MCP) server for YouTube clip information extraction.</p></div>
+      </li>
+    </ol>
+  </section>
+
 
 </main>
 
@@ -690,60 +535,87 @@ site-theme-picker{font-family:var(--mono);font-size:.75rem;letter-spacing:.02em;
 <script>
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const root = document.documentElement;
-  let screenTheme = null;
-  addEventListener('beforeprint', () => {
-    screenTheme = root.getAttribute('data-theme');
-    root.setAttribute('data-theme', 'classic-light');
-  });
-  addEventListener('afterprint', () => {
-    if (screenTheme !== null) root.setAttribute('data-theme', screenTheme);
-    screenTheme = null;
-  });
 
-  // ── cursor wash ───────────────────────────────────────────────────────
-  // One delegated listener per grid, and the PREVIOUS card is cleared before
-  // the new one is lit — otherwise every card the pointer crosses keeps
-  // --card-on:1 for the rest of the session and the spotlight becomes a trail.
-  // --card-px/py reset to .5 on clear so a card reached by keyboard never
-  // inherits a tilt from wherever the mouse happened to be.
-  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (fine && !reduce) {
-    document.querySelectorAll('.work-grid, .bib').forEach(grid => {
-      let card = null, rect = null;
-      const clear = () => {
-        if (card) {
-          card.style.setProperty('--card-on', '0');
-          card.style.setProperty('--card-px', '.5');
-          card.style.setProperty('--card-py', '.5');
-        }
-        card = null; rect = null;
-      };
-      addEventListener('scroll', () => { rect = null; }, { passive: true });
-      grid.addEventListener('pointermove', (e) => {
-        const el = e.target.closest('.card');
-        if (!el) return;
-        if (el !== card) { clear(); card = el; rect = el.getBoundingClientRect(); }
-        if (!rect) rect = el.getBoundingClientRect();
-        el.style.setProperty('--card-px', ((e.clientX - rect.left) / rect.width).toFixed(3));
-        el.style.setProperty('--card-py', ((e.clientY - rect.top) / rect.height).toFixed(3));
-        el.style.setProperty('--card-on', '1');
-      });
-      grid.addEventListener('pointerleave', clear);
-    });
+  /* entrances: once, as each part enters, staggered by --d */
+  const reveals = [...document.querySelectorAll('.rv')];
+  if (reduce || !('IntersectionObserver' in window)) reveals.forEach(el => el.classList.add('in'));
+  else {
+    const io = new IntersectionObserver((entries) => entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -8% 0px' });
+    reveals.forEach(el => io.observe(el));
   }
 
-  const reveals = document.querySelectorAll('.shead, .work-grid li, .bib li, .job, .record div, .stats, .links, .prose p, .thesis');
-  reveals.forEach(el => el.classList.add('rv'));
-  if (reduce) { reveals.forEach(el => el.classList.add('in')); return; }
-  const ro = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      e.target.classList.add('in');
-      ro.unobserve(e.target);
+  /* the hero room: one real Graph Notes loop per theme; follows the page's theme, keeping its place in the loop */
+  const rv = document.getElementById('room-video');
+  if (rv) {
+    const themeNow = () => document.documentElement.getAttribute('data-theme') === 'classic-light' ? 'light' : 'dark';
+    let shownTheme = themeNow();
+    const swap = () => {
+      const th = themeNow(); if (th === shownTheme) return; shownTheme = th;
+      const t = rv.currentTime, b = 'img/hero/graph-' + th;
+      rv.poster = b + '.jpg';
+      if (reduce) return;                              // reduced motion: the poster only, the video is never fetched
+      rv.src = b + '.mp4'; rv.load();
+      rv.addEventListener('canplay', () => { try { if (rv.duration) rv.currentTime = t % rv.duration; } catch (e) {} }, { once: true });
+      rv.play().catch(() => {});
+    };
+    new MutationObserver(swap).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+
+  /* the section row: marks the place the visitor is in */
+  (function () {
+    const nav = document.getElementById('secnav'); if (!nav) return;
+    const links = [...nav.querySelectorAll('ul a[href^="#"]')], secs = links.map(a => document.querySelector(a.getAttribute('href')));
+    let queued = false;
+    const update = () => {
+      queued = false; let cur = -1;
+      secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= innerHeight * 0.4) cur = i; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) cur = secs.length - 1;   // the end of the page is the last section
+      links.forEach((a, i) => { if (i === cur) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
+    };
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+    update();
+  })();
+})();
+</script>
+<div class="tip" id="tip-d2d" role="tooltip">
+  <h4>Days to delivery</h4>
+  <p>How many operational days remain before a shipment actually reaches its destination terminal, counted on that terminal’s own clock, at the moment the ETA is made. 0 is the day it arrives; 5+ is five or more days out.</p>
+  <p class="why"><b>Why use it.</b> An ETA is worth more the earlier it is right. Five days out a planner can still change crews, trailers and the load plan; on the day itself the same answer is nearly free. So accuracy is scored for each days-to-delivery bucket instead of as one blended number.</p>
+</div>
+<script>
+(function () {
+  const tip = document.getElementById('tip-d2d'); if (!tip) return;
+  const terms = [...document.querySelectorAll('.term[data-tip="d2d"]')];
+  let cur = null, timer = 0, hovered = 0;
+  const place = (t) => {
+    const r = t.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, gap = 10, vw = innerWidth, vh = innerHeight;
+    const above = r.top >= h + gap + 8 || r.top > vh - r.bottom;            // above when it fits or when there is more room above
+    let top = above ? r.top - h - gap : r.bottom + gap;
+    top = Math.max(8, Math.min(top, vh - h - 8));
+    let left = r.left + r.width / 2 - w / 2; left = Math.max(12, Math.min(left, vw - w - 12));
+    tip.style.top = top + 'px'; tip.style.left = left + 'px';
+  };
+  const open = (t) => { clearTimeout(timer); if (cur && cur !== t) cur.setAttribute('aria-expanded', 'false'); cur = t; t.setAttribute('aria-expanded', 'true'); t.setAttribute('aria-describedby', 'tip-d2d'); place(t); tip.classList.add('on'); };
+  const close = () => { clearTimeout(timer); if (cur) cur.setAttribute('aria-expanded', 'false'); cur = null; tip.classList.remove('on'); };
+  const later = () => { clearTimeout(timer); timer = setTimeout(close, 180); };
+  const hover = matchMedia('(hover: hover)').matches;
+  terms.forEach(t => {
+    t.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (Date.now() - hovered < 400) return;        // a tap on a touch screen fires mouseenter then click: the hover just opened it, keep it open
+      cur === t && tip.classList.contains('on') ? close() : open(t);
     });
-  }, { rootMargin: '0px' });
-  reveals.forEach(el => ro.observe(el));
+    t.addEventListener('focus', () => { if (!hover) return; open(t); });
+    t.addEventListener('blur', later);
+    if (hover) { t.addEventListener('mouseenter', () => { hovered = Date.now(); open(t); }); t.addEventListener('mouseleave', later); }
+  });
+  tip.addEventListener('mouseenter', () => clearTimeout(timer)); tip.addEventListener('mouseleave', later);
+  document.addEventListener('click', (e) => { if (!tip.contains(e.target)) close(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  addEventListener('scroll', () => { if (cur && tip.classList.contains('on')) place(cur); }, { passive: true });
+  addEventListener('resize', () => { if (cur) place(cur); });
 })();
 </script>
 </body>
