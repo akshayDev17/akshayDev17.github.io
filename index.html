@@ -139,9 +139,6 @@ section{position:relative}
 .secnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font-size:var(--t-small);color:var(--text);text-decoration:none;white-space:nowrap}
 .secnav ul a:hover{color:var(--accent)}
 .secnav a[aria-current]{text-decoration:underline 2px;text-underline-offset:.35em}
-.secnav .sec-mail{color:var(--text-muted);padding:0}
-.secnav .sec-mail:hover{color:var(--text);text-decoration:underline 1px;text-underline-offset:.3em}
-.secnav .sec-mail svg{display:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 section{scroll-margin-top:52px}
 
 /* ── hero: a card over a room; the room is a real map (Graph Notes, in the page's own theme) ── */
@@ -300,9 +297,6 @@ html[data-theme="classic-light"] .rc-pic picture.th-light{display:block}
   .bar .sp a{padding:0 6px}
   .secnav ul{margin-left:-8px;gap:0}
   .secnav a{padding:0 8px}
-  .secnav .sec-mail{min-width:44px;justify-content:center}
-  .secnav .sec-mail span{display:none}
-  .secnav .sec-mail svg{display:block}
   .hero{align-items:end;min-height:max(640px,calc(100svh - 120px))}
   .card{width:100%;gap:16px}
   .card h1{font-size:clamp(36px,10vw,44px);max-width:none}
@@ -333,7 +327,6 @@ html[data-theme="classic-light"] .rc-pic picture.th-light{display:block}
       
       <li><a href="#projects">Projects</a></li>
     </ul>
-    <a class="sec-mail" href="mailto:akshayprabhakant@gmail.com" aria-label="Email akshayprabhakant@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span>akshayprabhakant@gmail.com</span></a>
   </nav>
 
   <section class="hero" id="top" aria-labelledby="h1">
